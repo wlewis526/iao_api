@@ -1,16 +1,17 @@
 <?php
 
+use App\Http\Controllers\IaoLoginController;
 use App\Http\Controllers\ProfileController;
-use Illuminate\Http\Request;
+use App\Http\Middleware\LoggedInMiddleware;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')/*->middleware(['auth:sanctum'])*/->group(function(){
+Route::prefix('v1')->group(function() {
 
-    Route::get('readProfile', [ProfileController::class, 'readProfile' ]);
+    Route::match(['PUT', 'POST'], 'login',      [IaoLoginController::class, 'login']);
+    Route::match(['PUT', 'POST'], 'setLogin',   [IaoLoginController::class, 'setLogin']);
+
+    Route::group(['middleware' => [LoggedInMiddleware::class]], function () {
+
+        Route::get('readProfile', [ProfileController::class, 'readProfile' ]);
+    });
 });
-
-/*
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-*/

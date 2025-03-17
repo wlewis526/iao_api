@@ -1,8 +1,11 @@
 <?php
 
+use App\Helpers\ApiResponse;
+use App\Helpers\ApiResponseMetaDebug;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,5 +18,20 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+
+        //Make sure all Exceptions and PHP errors are json responses in the format expected by the app
+
+        $exceptions->render(function(\Exception $ex, Request $request) {
+            return new ApiResponse(
+                new ApiResponseMetaDebug(ApiResponse::RESULT_SERVER_ERROR,
+                    "[ " . get_class($ex) . ' ' . $ex->getCode() . " ] " . $ex->getMessage())
+            );
+        });
+        $exceptions->render(function(\Error $ex, Request $request) {
+            return new ApiResponse(
+                new ApiResponseMetaDebug(ApiResponse::RESULT_SERVER_ERROR,
+                    "[ " . get_class($ex) . ' ' . $ex->getCode() . " ] " . $ex->getMessage())
+            );
+        });
+
     })->create();

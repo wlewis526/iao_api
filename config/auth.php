@@ -40,6 +40,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'api' => [  //TODO remove?
+            'driver' => 'aio-auth-guard-driver',  //defined in AppServiceProvider::boot()
+            'provider' => 'users',
+        ],
     ],
 
     /*

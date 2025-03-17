@@ -11,13 +11,26 @@ class WpUser extends Model
 
     public function wpUserMetas()
     {
-        return $this->asMany(WpUserMeta::class, 'user_id');
+        return $this->hasMany(WpUserMeta::class, 'user_id');
     }
 
     public function getUserMeta($key, $default = null) : mixed
     {
         $meta = $this->wpUserMetas->firstWhere('meta_key', $key);
         return $meta ? $meta->meta_value : $default;
+    }
+
+    public function getFullName()
+    {
+        $frags = collect([
+            $this->getUserMeta('first_name'),   //todo: salutation, middle name, degrees
+            $this->getUserMeta('last_name'),
+        ])->map(function($element) {
+            return trim($element);
+        })->filter(function($element) {
+            return !empty($element);
+        })->all();
+        return implode(" ", $frags);
     }
 
     public function setUserMeta($key, $value) : WpUserMeta
@@ -46,7 +59,7 @@ class WpUser extends Model
             $metaKey = "techniques_{$i}_technique";
             $meta = $this->getUserMeta($metaKey);
             if ($meta != null) {
-                if (strtolower(trim($meta->meta_value)) == $nameLower) {
+                if (strtolower(trim($meta)) == $nameLower) {
                     return true;
                 }
             }

@@ -8,7 +8,7 @@ class ApiResponseMeta
 {
     use ApiResponseTrait;
 
-    public function __construct($status = '', $code = 0)
+    public function __construct($code = 0, $status = '')
     {
         $this->Status = $status;
         $this->setResultCode($code);

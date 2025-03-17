@@ -6,12 +6,23 @@ use App\Exceptions\ApiException;
 
 trait ApiResponseTrait
 {
+    const RESULT_SERVER_ERROR = -50;
+
     const RESULT_CODES = [
         -100 => "invalid request",
         -99 => "general error",
-        -98 => "invalid API key / session ID / hash",
+        -98 => "invalid API key",
+        -97 => "invalid user credentials",
+        -96 => "invalid user pin",
+
+        -50 => "server exception or error",
+
+        -1 => "invalid password or pin", // per the SRD - returned in /login when both password and pin are rejected
+
         0 => "unknown",
+
         1 => "success",
+        2 => "successful password login",
     ];
 
     public int $Result = 0;
@@ -20,6 +31,11 @@ trait ApiResponseTrait
 
     public function setApiResponseMeta($otherApiResponseTrait)
     {
+        if ($otherApiResponseTrait === null) {
+            $otherApiResponseTrait = new ApiResponseMeta(1);
+        } else if (is_numeric($otherApiResponseTrait)) {
+            $otherApiResponseTrait = new ApiResponseMeta($otherApiResponseTrait);
+        }
         $this->Result = $otherApiResponseTrait->Result;
         $this->Status = $otherApiResponseTrait->Status;
         $this->DT = $otherApiResponseTrait->DT;
