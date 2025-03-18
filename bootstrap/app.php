@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiException;
 use App\Helpers\ApiResponse;
 use App\Helpers\ApiResponseMetaDebug;
 use Illuminate\Foundation\Application;
@@ -20,7 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
 
         //Make sure all Exceptions and PHP errors are json responses in the format expected by the app
-
+        $exceptions->render(function(ApiException $ex, Request $request) {
+            return new ApiResponse($ex);
+        });
         $exceptions->render(function(\Exception $ex, Request $request) {
             return new ApiResponse(
                 new ApiResponseMetaDebug(ApiResponse::RESULT_SERVER_ERROR,

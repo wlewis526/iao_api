@@ -16,27 +16,27 @@ class ProfileResource extends ApiResource
      */
     public function toArray(Request $request): array
     {
-        return $this->withMeta([
-            'ACCT'  => $this->getUserMeta('role', ''), //this is also in wp_capabilities
+        return [
+            'ACCT'  => $this->getMeta('role', ''), //this is also in wp_capabilities
             'MID'   => $this->user_login,
-            'SAL'   => '',                              //TODO: Salutation
-            'FN'    => $this->getUserMeta('first_name', ''),
-            'MN'    => '',                              //TODO: Middle Name
-            'LN'    => $this->getUserMeta('last_name', ''),
-            'SUF'   => '',                              //TODO: Suffix
-            'DEG'   => $this->getUserMeta('degrees', ''),
+            'SAL'   => $this->getMeta('prefix', ''),
+            'FN'    => $this->getMeta('first_name', ''),
+            'MN'    => $this->getMeta('middle_name', ''),
+            'LN'    => $this->getMeta('last_name', ''),
+            'SUF'   => $this->getMeta('suffix', ''),
+            'DEG'   => $this->getMeta('degrees', ''),
 
             'EM'    => $this->user_email,
             'WB'    => $this->user_url,
-            'PH'    => $this->getUserMeta('phone_number', ''),
-            'FX'    => $this->getUserMeta('fax', ''),
+            'PH'    => $this->getMeta('phone_number', ''),
+            'FX'    => $this->getMeta('fax', ''),
 
-            'CTRY'  => $this->getUserMeta('filter_country', ''), //this is also just 'country'
-            'ADD1'  => $this->getUserMeta('street_address', ''),
-            'ADD2'  => $this->getUserMeta('address_two', ''),
-            'CITY'  => $this->getUserMeta('filter_city', ''),
-            'ST'    => $this->getUserMeta('filter_state', ''),
-            'PST'   => $this->getUserMeta('postal_code', ''),
+            'CTRY'  => $this->getMeta('filter_country', ''), //this is also just 'country'
+            'ADD1'  => $this->getMeta('street_address', ''),
+            'ADD2'  => $this->getMeta('address_two', ''),
+            'CITY'  => $this->getMeta('filter_city', ''),
+            'ST'    => $this->getMeta('filter_state', ''),
+            'PST'   => $this->getMeta('postal_code', ''),
 
             'TCA'   => $this->hasTechnique('controlled arch'),
             'TCOS'  => $this->hasTechnique('cosmetic'),
@@ -47,6 +47,6 @@ class ProfileResource extends ApiResource
             'TSW'   => $this->hasTechnique('straight wire'),
             'TTE'   => $this->hasTechnique('tip-edge'),
             'TTMD'  => $this->hasTechnique('tmd'),
-        ]);
+        ];
     }
 }

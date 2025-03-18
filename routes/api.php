@@ -1,17 +1,30 @@
 <?php
 
+use App\Http\Controllers\ContinuingEdController;
 use App\Http\Controllers\IaoLoginController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TestController;
+use App\Http\Controllers\TransactionController;
 use App\Http\Middleware\LoggedInMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function() {
 
-    Route::match(['PUT', 'POST'], 'login',      [IaoLoginController::class, 'login']);
-    Route::match(['PUT', 'POST'], 'setLogin',   [IaoLoginController::class, 'setLogin']);
+    $httpMethods = ['GET', 'POST', 'PATCH', 'PUT'];
 
-    Route::group(['middleware' => [LoggedInMiddleware::class]], function () {
+    //TODO delete me
+    Route::get('test', [TestController::class, 'test']);
 
-        Route::get('readProfile', [ProfileController::class, 'readProfile' ]);
+    Route::match($httpMethods, 'login',      [ IaoLoginController::class, 'login']);
+    Route::match($httpMethods, 'setLogin',   [ IaoLoginController::class, 'setLogin']);
+
+    Route::group(['middleware' => [ LoggedInMiddleware::class ]], function () use ($httpMethods) {
+
+        Route::match($httpMethods, 'logout', [ IaoLoginController::class, 'logout' ]);
+
+        Route::match($httpMethods, 'readProfile',   [ ProfileController::class,      'readProfile' ]);
+        Route::match($httpMethods, 'readTransHist', [ TransactionController::class,  'readTransHist' ]);
+        Route::match($httpMethods, 'readCEHist',    [ ContinuingEdController::class, 'readCEHist' ]);
+        Route::match($httpMethods, 'submitCE',      [ ContinuingEdController::class, 'submitCE' ]);
     });
 });

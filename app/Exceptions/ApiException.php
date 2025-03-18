@@ -1,10 +1,14 @@
 <?php
 namespace App\Exceptions;
 
+use App\Helpers\ApiResponseTrait;
 use Exception;
-
-//TODO: this is an exception where the "message" comes back as json in our expected API response format
 class ApiException extends Exception
 {
-    //crickets
+    use ApiResponseTrait;
+    public function __construct($message = "", $code = 0, Exception $previous = null)
+    {
+        $this->initApiResponse(self::RESULT_SERVER_ERROR, $message);
+        parent::__construct($this->Status, $code, $previous);
+    }
 }

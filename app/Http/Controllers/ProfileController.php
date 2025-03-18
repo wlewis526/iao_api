@@ -11,11 +11,6 @@ class ProfileController extends Controller
 {
     public function readProfile()
     {
-        $wp_user_id = Auth::user()?->wp_user_id;
-        $wpUser = WpUser::find($wp_user_id);
-        if (empty($wpUser)) {
-            return new ApiResponse(new ApiResponseMeta(-99, 'Failed to retrieve user data from IAOrtho.'));
-        }
-        return new ProfileResource($wpUser);
+        return new ProfileResource(WpUser::current());
     }
 }

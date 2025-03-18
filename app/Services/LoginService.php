@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
+//TODO: need to check user validity and possibly member type
 class LoginService
 {
     protected object $submitted;
@@ -153,13 +154,12 @@ class LoginService
         if ($wpUser == null) {
             return $this->fail(ApiResponse::RESULT_SERVER_ERROR, "No IAOrtho data found for user.");
         }
-        $hashedPin = $wpUser->getUserMeta('default_pin');
+        $hashedPin = $wpUser->getMeta('default_pin');
         if ($hashedPin == null) {
             return $this->fail(-1, "No pin found for user.");
         }
 
-        //TODO: we're gonna just hope that the Laravel server and the WordPress server use the same hash method.
-        // This is how I manually check pins in the shortcode in iaortho_login.php
+        //Warning: this works because my local laradock environment and iaortho.org happen to use the smae hashing algorithm
         if (!password_verify($this->submitted->passwordOrPin, $hashedPin)) {
             return $this->fail(-1, "Invalid password or pin.");
         }

@@ -3,10 +3,13 @@
 namespace App\Helpers;
 
 use App\Exceptions\ApiException;
+use Illuminate\Support\Carbon;
 
 trait ApiResponseTrait
 {
-    const RESULT_SERVER_ERROR = -50;
+    const RESULT_SERVER_ERROR = -99;
+    const RESULT_VALIDATION_ERROR = -90;
+    const RESULT_UNAUTHORIZED = -89;
 
     const RESULT_CODES = [
         -100 => "invalid request",
@@ -14,8 +17,8 @@ trait ApiResponseTrait
         -98 => "invalid API key",
         -97 => "invalid user credentials",
         -96 => "invalid user pin",
-
-        -50 => "server exception or error",
+        -90 => "validation error",
+        -89 => "unauthorized", //Authenticated but not authorized for a specific endpoint. This should never happen.
 
         -1 => "invalid password or pin", // per the SRD - returned in /login when both password and pin are rejected
 
@@ -28,6 +31,13 @@ trait ApiResponseTrait
     public int $Result = 0;
     public string $Status = "";
     public string $DT = "1970-01-01\T00:00:00";
+
+    protected function initApiResponse($code = 0, $status = '')
+    {
+        $this->Status = $status;
+        $this->setResultCode($code);
+        $this->DT = Carbon::now('utc')->format(Carbon::ATOM);
+    }
 
     public function setApiResponseMeta($otherApiResponseTrait)
     {

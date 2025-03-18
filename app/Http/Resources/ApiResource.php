@@ -9,20 +9,17 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ApiResource extends JsonResource
 {
     use ApiResponseTrait;
-    public function __construct($request, $meta = null)
+
+    public function with(Request $request): array
     {
-        parent::__construct($request);
-        $this->setApiResponseMeta($meta);
+        if ($this->Result === 0) {
+            /* if we're returning a resource, assume we want the default "success" response.
+             * Had this available as __construct arg #2, but some reflection voodoo with Resource::collection()
+             * was causing unexpected numeric values to get passed here.
+             */
+            $this->initApiResponse(1);
+        }
+        return $this->withMeta([]);
     }
 
-
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(Request $request): array
-    {
-        return $this->withMeta(parent::toArray($request));
-    }
 }

@@ -2,7 +2,6 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ApiResponse;
-use App\Helpers\Debug;
 use App\Services\LoginService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,8 +27,6 @@ class IaoLoginController extends Controller
         )) {
             return $service->getFailResponse();
         }
-
-        Debug::log("about to call checkPassword");
 
         if ($service->checkPassword(-1)) {
 
@@ -78,5 +75,15 @@ class IaoLoginController extends Controller
         }
 
         return $service->getFailResponse();
+    }
+
+    public function logout()
+    {
+        $user = Auth::user();
+        $user->user_hash = null;
+        $user->device_id = null;
+        $user->saveOrFail();
+        Auth::logout();
+        return new ApiResponse(1);
     }
 }

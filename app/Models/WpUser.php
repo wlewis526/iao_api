@@ -2,13 +2,28 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
-class WpUser extends Model
+class WpUser extends AbstractWpModel
 {
-    public $connection = "iao";
-    public $primaryKey = "ID";
+    protected $metaModel = "WpUserMeta";
+    protected $metaForeignKey = "user_id";
 
+    public static function current() : WpUser
+    {
+        $larUser = Auth::user();
+        if ($larUser == null) {
+            throw new ApiException("No user logged in.");
+        }
+        $wp_user_id = $larUser->wp_user_id;
+        $wpUser = WpUser::find($wp_user_id);
+        if (empty($wpUser)) {
+            throw new ApiException('Failed to retrieve user data from IAOrtho.');
+        }
+        return $wpUser;
+    }
+
+    /*
     public function wpUserMetas()
     {
         return $this->hasMany(WpUserMeta::class, 'user_id');
@@ -20,23 +35,10 @@ class WpUser extends Model
         return $meta ? $meta->meta_value : $default;
     }
 
-    public function getFullName()
-    {
-        $frags = collect([
-            $this->getUserMeta('first_name'),   //todo: salutation, middle name, degrees
-            $this->getUserMeta('last_name'),
-        ])->map(function($element) {
-            return trim($element);
-        })->filter(function($element) {
-            return !empty($element);
-        })->all();
-        return implode(" ", $frags);
-    }
-
     public function setUserMeta($key, $value) : WpUserMeta
     {
         if (!$this->exists()) {
-            throw new ApiException("Cannot call setMeta() on a WpUser that does not exist in the database.");
+            throw new ApiException("Cannot call setUserMeta() on a WpUser that does not exist in the database.");
         }
         $meta = $this->wpUserMetas->firstWhere('meta_key', $key);
         if ($meta == null) {
@@ -48,16 +50,44 @@ class WpUser extends Model
         $meta->meta_value = $value;
         return $meta;
     }
+    */
+
+    public function getFullName()
+    {
+        $middle = $this->getMeta('middle_name');
+        if (strlen($middle) === 1) {
+            $middle .= ".";
+        }
+
+        $frags = collect([
+            $this->getMeta('prefix'),
+            $this->getMeta('first_name'),
+            $middle,
+            $this->getMeta('last_name'),
+            $this->getMeta('suffix'),
+        ])->map(function($element) {
+            return trim($element);
+        })->filter(function($element) {
+            return !empty($element);
+        })->all();
+        $name = implode(" ", $frags);
+
+        $degrees = trim($this->getMeta('degrees', ''));
+        if (!empty($degrees)) {
+            $name .= ", " . $degrees;
+        }
+        return $name;
+    }
 
     public function hasTechnique($techniqueName) : bool
     {
         $nameLower = strtolower(trim($techniqueName));
 
         //set a limit here, this loop can't run more than 500 times
-        $numTechniques = min(intval($this->getUserMeta('techniques')), 500);
+        $numTechniques = min(intval($this->getMeta('techniques')), 500);
         for ($i = 0; $i < $numTechniques; $i++) {
             $metaKey = "techniques_{$i}_technique";
-            $meta = $this->getUserMeta($metaKey);
+            $meta = $this->getMeta($metaKey);
             if ($meta != null) {
                 if (strtolower(trim($meta)) == $nameLower) {
                     return true;
@@ -70,7 +100,7 @@ class WpUser extends Model
     /*
     public function getAccountType() : string|null
     {
-        $str = $this->getUserMeta('wp_capabilities');
+        $str = $this->getMeta('wp_capabilities');
         $arr = $str === null ? [] : unserialize($str);
         foreach ($arr as $role) {
             if (!str_starts_with($role, "bbp_")) {
@@ -82,7 +112,7 @@ class WpUser extends Model
 
     public function setAccountType(string $value) : WpUserMeta
     {
-        $str = $this->getUserMeta('wp_capabilities');
+        $str = $this->getMeta('wp_capabilities');
         $arr = $str === null ? [] : unserialize($str);
 
         $didSet = false;
@@ -96,7 +126,7 @@ class WpUser extends Model
         if (!$didSet) {
             $arr[] = $value;
         }
-        return $this->setUserMeta('wp_capabilities', serialize($arr));
+        return $this->setMeta('wp_capabilities', serialize($arr));
     }
     */
 }
