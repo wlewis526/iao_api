@@ -1,11 +1,13 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Exceptions\ApiException;
 use App\Helpers\ApiResponse;
 use App\Http\Requests\ContinuingEdRequest;
 use App\Http\Resources\ContinuingEdCollection;
 use App\Models\GformEntry;
 use App\Models\GformEntryMeta;
+use App\Models\MapToGformField;
 use App\Models\WpUser;
 use App\Services\ProfileTabService;
 use Illuminate\Support\Facades\DB;
@@ -57,28 +59,21 @@ class ContinuingEdController extends Controller
 
     /*
      * CE submission form. Take submitted date and dump it straight into the WP DB as a "fake" GravityForms entry.
+     *
+     * TODO: Confirm that submissions created here show up and export correctly on iaortho.org
      */
     public function submitCE(ContinuingEdRequest $request)
     {
         $wpUser = WpUser::current();
-        $entry = new GformEntry([
-            'form_id' => env('IAO_CE_FORM_ID'),
-            'post_id' => null,
-            'ip' => $request->ip(),
-            'source_url' => $request->url(),
-            'user_agent' => $request->userAgent(),
-            'currency' => 'USD',
-            'payment_status' => null,
-            'payment_date' => null,
-            'payment_amount' => null,
-            'payment_method' => null,
-            'transaction_id' => null,
-            'is_fulfilled' => null,
-            'created_by' => $wpUser->ID,
-            'transaction_type' => null,
-            'status' => 'active',
-            'source_id' => null,
-        ]);
+
+        $mapToFields = MapToGformField::where('form_slug', 'ce')->get();
+        $form_id = $mapToFields->get(0)?->wp_gf_form_id;
+        if ($form_id < 1) {
+            throw new \Exception( "Form 'ce' is not mapped in database.", 500);
+        }
+
+        $entry = GformEntry::createWithDefaults($request, $form_id, $wpUser);
+
         //This is a nested array. The form on iaortho.org can take multiple courses at once.
         $courseData = serialize([[
             'Course Title' => $request->get('TT'),
@@ -91,23 +86,27 @@ class ContinuingEdController extends Controller
          * These have to be defined in .env. GravityFroms wp_gf_entry_meta uses numeric meta_keys
          */
         $metaData = [
-            'IAO_CE_FIELD_FIRST_NAME' => $wpUser->getMeta('first_name'),
-            'IAO_CE_FIELD_LAST_NAME' => $wpUser->getMeta('last_name'),
-            'IAO_CE_FIELD_EMAIL' => $wpUser->user_email,
-            'IAO_CE_FIELD_MEMBER_ID' => $wpUser->user_login,
-            'IAO_CE_FIELD_SPONSOR' => $request->get('SPO'),
-            'IAO_CE_FIELD_COURSE_DATA' => $courseData,
-            'IAO_CE_FIELD_CONFIRM' => $request->get('CERT'),
+            'first_name' => $wpUser->getMeta('first_name'),
+            'last_name' => $wpUser->getMeta('last_name'),
+            'email' => $wpUser->user_email,
+            'member_id' => $wpUser->user_login,
+            'sponsor' => $request->get('SPO'),
+            'course_data' => $courseData,
+            'certify' => $request->get('CERT'),
         ];
 
         DB::beginTransaction();
         try {
             $entry->saveOrFail();
-            foreach ($metaData as $envVar => $value) {
+            foreach ($metaData as $field_slug => $value) {
+                $meta_key = $mapToFields->firstWhere('field_slug', $field_slug)?->meta_key;
+                if (empty($meta_key)) {
+                    throw new \Exception("Form field '{$field_slug}' is not mapped in database.", 500);
+                }
                 $entryMeta = new GformEntryMeta([
                     'form_id' => $entry->form_id,
                     'entry_id' => $entry->id,
-                    'meta_key' => env($envVar),
+                    'meta_key' => $meta_key,
                     'meta_value' => $value,
                     'item_index' => '',
                 ]);

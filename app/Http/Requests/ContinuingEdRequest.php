@@ -2,8 +2,6 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Validation\Rule;
-
 class ContinuingEdRequest extends ApiRequest
 {
     /**
@@ -43,8 +41,9 @@ class ContinuingEdRequest extends ApiRequest
             'HRS.required' => 'Course hours is required.',
             'HRS.numeric' => 'Course hours must be a number.',
             'HRS.decimal' => 'Course hours cannot be specified to more than 2 decimal places.',
-            'HRS.min' => 'Course hours cannot be negative or zero.',
-            'HRS.multiple_of' => 'Course hours must be in quarter-hour increments. (1.25, 1.5, 1.75 are allowed, 1.3 is not.)',
+            'HRS.min' => 'Course hours must be at least 0.25.',
+            'HRS.multiple_of' => 'Course hours must be in quarter-hour increments. ' .
+                '(1.25, 1.5, 1.75 are allowed, 1.3 is not.)',
             'INS.required' => 'Instructor is required.',
             'INS.string' => 'Instructor is required.',
             'INS.min' => 'Instructor is required.',

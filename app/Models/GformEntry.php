@@ -19,4 +19,29 @@ class GformEntry extends AbstractWpModel
         'currency', 'payment_status', 'payment_date', 'payment_amount', 'payment_method', 'transaction_id', 'is_fulfilled',
         'created_by', 'transaction_type', 'status', 'source_id'
     ];
+
+    public static function createWithDefaults($request, $form_id, $wpUser = null)
+    {
+        if ($wpUser == null) {
+            $wpUser = WpUser::current();
+        }
+        return new GformEntry([
+            'form_id' => $form_id,
+            'post_id' => null,
+            'ip' => $request->ip(),
+            'source_url' => $request->url(),
+            'user_agent' => $request->userAgent(),
+            'currency' => 'USD',
+            'payment_status' => null,
+            'payment_date' => null,
+            'payment_amount' => null,
+            'payment_method' => null,
+            'transaction_id' => null,
+            'is_fulfilled' => null,
+            'created_by' => $wpUser?->ID,
+            'transaction_type' => null,
+            'status' => 'active',
+            'source_id' => null,
+        ]);
+    }
 }

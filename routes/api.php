@@ -23,7 +23,10 @@ Route::prefix('v1')->group(function() {
         Route::match($httpMethods, 'logout', [ IaoLoginController::class, 'logout' ]);
 
         Route::match($httpMethods, 'readProfile',   [ ProfileController::class,      'readProfile' ]);
+        Route::match($httpMethods, 'setProfile',    [ ProfileController::class,      'setProfile' ]);
+
         Route::match($httpMethods, 'readTransHist', [ TransactionController::class,  'readTransHist' ]);
+
         Route::match($httpMethods, 'readCEHist',    [ ContinuingEdController::class, 'readCEHist' ]);
         Route::match($httpMethods, 'submitCE',      [ ContinuingEdController::class, 'submitCE' ]);
     });

@@ -2,11 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Services\WpUserRoleService;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 
 class ProfileResource extends ApiResource
 {
+    protected $roleService = null;
+
     /**
      * Transform the resource into an array.
      *
@@ -16,9 +18,13 @@ class ProfileResource extends ApiResource
      */
     public function toArray(Request $request): array
     {
+        if ($this->roleService == null) {
+            $this->roleService = new WpUserRoleService();
+        }
+
         return [
-            'ACCT'  => $this->getMeta('role', ''), //this is also in wp_capabilities
-            'MID'   => $this->user_login,
+            'ACCT'  => $this->roleService->getUserAccountType($this->resource),
+            'MID'   => $this->getMID(),
             'SAL'   => $this->getMeta('prefix', ''),
             'FN'    => $this->getMeta('first_name', ''),
             'MN'    => $this->getMeta('middle_name', ''),

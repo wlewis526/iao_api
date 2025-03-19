@@ -2,6 +2,7 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
+use App\Helpers\Debug;
 use Illuminate\Support\Facades\Auth;
 
 class WpUser extends AbstractWpModel
@@ -77,6 +78,34 @@ class WpUser extends AbstractWpModel
             $name .= ", " . $degrees;
         }
         return $name;
+    }
+
+    /*
+    public function getACCT()
+    {
+        //return $this->getMeta('role', '');
+        $out = '';
+        $capabilities = $this->getMeta('wp_capabilities', '');
+        if (!empty($capabilities)) {
+            try {
+                $arr = unserialize($capabilities);
+                foreach ($arr as $role => $value) {
+                    if ($value) {
+                        $out = $role;
+                        break;
+                    }
+                }
+            } catch (\Exception $ex) {
+                //can't be unserialized, do nothing
+            }
+        }
+        return $out;
+    }
+    */
+
+    public function getMID()
+    {
+        return $this->user_login;
     }
 
     public function hasTechnique($techniqueName) : bool
