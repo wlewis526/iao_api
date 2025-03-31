@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Helpers\ApiResponse;
 use App\Http\Resources\TransactionCollection;
 use App\Services\ProfileTabService;
 
@@ -48,6 +49,9 @@ class TransactionController extends Controller
             //'action', //not used in resource, but it's used on the site so we might want it
             'transaction_id',
         ]);
+        if ($posts->count() < 1) {
+            return new ApiResponse(2);
+        }
         return new TransactionCollection($posts);
     }
 }

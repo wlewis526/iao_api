@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ContinuingEdController;
 use App\Http\Controllers\IaoLoginController;
+use App\Http\Controllers\JournalController;
+use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\TransactionController;
@@ -29,5 +31,11 @@ Route::prefix('v1')->group(function() {
 
         Route::match($httpMethods, 'readCEHist',    [ ContinuingEdController::class, 'readCEHist' ]);
         Route::match($httpMethods, 'submitCE',      [ ContinuingEdController::class, 'submitCE' ]);
+
+        Route::match($httpMethods, 'readMembDir',   [ MemberController::class, 'readMembDir' ]);
+
+        Route::match($httpMethods, 'readJournalRange',    [ JournalController::class, 'readJournalRange' ]);
+        Route::match($httpMethods, 'readCurrIJO',         [ JournalController::class, 'readCurrIJO' ]);
+        Route::match($httpMethods, 'searchJournalRange',  [ JournalController::class, 'searchJournalRange' ]);
     });
 });

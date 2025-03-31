@@ -54,6 +54,9 @@ class ContinuingEdController extends Controller
             'category',
             'sponsor',
         ]);
+        if ($posts->count() < 1) {
+            return new ApiResponse(2);
+        }
         return new ContinuingEdCollection($posts);
     }
 

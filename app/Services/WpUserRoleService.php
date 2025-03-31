@@ -6,7 +6,7 @@ use App\Models\WpUser;
 use Illuminate\Support\Facades\DB;
 class WpUserRoleService
 {
-    protected $rolesData = null;
+    protected static $ROLES_DATA = null;
 
     protected function loadRolesData() : void
     {
@@ -16,12 +16,12 @@ class WpUserRoleService
             throw new \Exception("Roles not found in WordPress database.");
         }
         $serializedRoles = data_get($rows, "0.option_value");
-        $this->rolesData = unserialize($serializedRoles);
+        self::$ROLES_DATA = unserialize($serializedRoles);
     }
 
     protected function lazyLoadRoles()
     {
-        if ($this->rolesData === null) {
+        if (self::$ROLES_DATA === null) {
             $this->loadRolesData();
         }
     }
@@ -52,7 +52,7 @@ class WpUserRoleService
         $roleNames = [];
 
         foreach ($rawRoles as $rawRole) {
-            $roleName = data_get($this->rolesData, "{$rawRole}.name", null);
+            $roleName = data_get(self::$ROLES_DATA, "{$rawRole}.name", null);
             if ($roleName != null) {
                 $roleNames[] = $roleName;
             }
@@ -64,5 +64,22 @@ class WpUserRoleService
     {
         $roleNames = $this->getUserRoleNames($wpUser);
         return empty($roleNames) ? '' : $roleNames[0];
+    }
+
+    public function getRoleNames() : \Illuminate\Support\Collection
+    {
+        $out = collect();
+        $this->lazyLoadRoles();
+        foreach (self::$ROLES_DATA as $rawName => $roleData) {
+            $out->put($rawName, $roleData['name']);
+        }
+        return $out;
+    }
+
+    public function getMemberRoleNames() : \Illuminate\Support\Collection
+    {
+        return $this->getRoleNames()->filter(function ($friendlyRoleName) {
+           return str_starts_with($friendlyRoleName, 'Member');
+        });
     }
 }

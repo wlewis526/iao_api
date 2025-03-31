@@ -108,6 +108,28 @@ class WpUser extends AbstractWpModel
         return $this->user_login;
     }
 
+    public function getFullAddress()
+    {
+        $commaSeparatedPart = implode(", ", collect([
+                $this->getMeta('street_address', ''),
+                $this->getMeta('address_two', ''),
+                $this->getMeta('filter_city', ''),
+                $this->getMeta('filter_state', ''),
+            ])->filter(function($element) {
+                return !empty($element);
+            })->all()
+        );
+        $address = implode(" ", collect([
+                $commaSeparatedPart,
+                $this->getMeta('postal_code', ''),
+                $this->getMeta('filter_country', ''),
+            ])->filter(function($element) {
+                return !empty($element);
+            })->all()
+        );
+        return $address;
+    }
+
     public function hasTechnique($techniqueName) : bool
     {
         $nameLower = strtolower(trim($techniqueName));
