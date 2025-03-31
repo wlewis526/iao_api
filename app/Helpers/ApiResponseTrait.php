@@ -25,7 +25,7 @@ trait ApiResponseTrait
         0 => "unknown",
 
         1 => "success",
-        2 => "successful password login",
+        2 => "success, but no results",
     ];
 
     public int $Result = 0;

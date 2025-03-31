@@ -37,7 +37,7 @@ class ProfileResource extends ApiResource
             'PH'    => $this->getMeta('phone_number', ''),
             'FX'    => $this->getMeta('fax', ''),
 
-            'CTRY'  => $this->getMeta('filter_country', ''), //this is also just 'country'
+            'CTRY'  => $this->getMeta('filter_country', ''),
             'ADD1'  => $this->getMeta('street_address', ''),
             'ADD2'  => $this->getMeta('address_two', ''),
             'CITY'  => $this->getMeta('filter_city', ''),

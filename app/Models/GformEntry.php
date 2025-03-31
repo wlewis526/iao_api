@@ -20,7 +20,7 @@ class GformEntry extends AbstractWpModel
         'created_by', 'transaction_type', 'status', 'source_id'
     ];
 
-    public static function createWithDefaults($request, $form_id, $wpUser = null)
+    public static function createWithDefaults($request, $form_id, $wpUser = null) : GformEntry
     {
         if ($wpUser == null) {
             $wpUser = WpUser::current();

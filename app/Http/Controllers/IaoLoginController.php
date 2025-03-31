@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ApiResponse;
+use App\Helpers\ApiResponseMeta;
 use App\Services\LoginService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,7 +70,8 @@ class IaoLoginController extends Controller
             if ($user = $service->savePassword()) {
                 Auth::setUser($user);
                 //TODO: is "member id" the same as user login?
-                return new ApiResponse(2,
+                return new ApiResponse(
+                    new ApiResponseMeta(2, "pwd set and login success"),
                     [ 'UserHash' => $user->user_hash, 'MID' => $user->wp_user_login ]);
             }
         }
