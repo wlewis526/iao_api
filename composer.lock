@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f60f8b6e279e6de64f92f6b9fb420141",
+    "content-hash": "4aa14dbab0dbe6dc8c7a30fda09a047e",
     "packages": [
         {
             "name": "brick/math",
@@ -5645,6 +5645,60 @@
                 "source": "https://github.com/tijsverkoyen/CssToInlineStyles/tree/v2.3.0"
             },
             "time": "2024-12-21T16:25:41+00:00"
+        },
+        {
+            "name": "tvorwachs/phpass",
+            "version": "v0.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/lovelins12/phpass.git",
+                "reference": "1be4cfa5db2c3a022e60aa16afc693415a6f1417"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/lovelins12/phpass/zipball/1be4cfa5db2c3a022e60aa16afc693415a6f1417",
+                "reference": "1be4cfa5db2c3a022e60aa16afc693415a6f1417",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=5.3.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-0": {
+                    "tvorwachs": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Public Domain"
+            ],
+            "authors": [
+                {
+                    "name": "Solar Designer",
+                    "email": "solar@openwall.com",
+                    "homepage": "http://openwall.com/phpass/"
+                },
+                {
+                    "name": "Tobias Vorwachs",
+                    "email": "tobias@vorwachs.com"
+                }
+            ],
+            "description": "Portable PHP password hashing framework based on http://openwall.com/phpass/",
+            "homepage": "http://github.com/lovelins12/phpass/",
+            "keywords": [
+                "blowfish",
+                "crypt",
+                "hash",
+                "password",
+                "portable",
+                "security"
+            ],
+            "support": {
+                "issues": "https://github.com/lovelins12/phpass/issues",
+                "source": "https://github.com/lovelins12/phpass/tree/v0.3.0"
+            },
+            "time": "2016-09-09T00:00:00+00:00"
         },
         {
             "name": "vlucas/phpdotenv",

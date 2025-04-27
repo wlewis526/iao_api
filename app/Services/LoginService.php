@@ -10,13 +10,15 @@ use App\Models\WpUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use tvorwachs\Phpass\PasswordHash;
 
 //TODO: need to check user validity and possibly member type
 class LoginService
 {
     protected object $submitted;
 
-    protected $user = null;
+    protected $larUser = null;
+
     protected $failResponse = null;
     //protected $loggedInWithPin = null; // null/true/false
     protected bool $createdLaravelUser = false;
@@ -61,19 +63,19 @@ class LoginService
 
     public function getLaravelUser()
     {
-        if ($this->user === false) {
+        if ($this->larUser === false) {
             return null;
         }
-        if ($this->user === null) {
+        if ($this->larUser === null) {
             $user = User::where('wp_user_login', $this->submitted->wp_user_login)->first();
             if ($user == null) {
-                $this->user = false;
+                $this->larUser = false;
             } else {
-                $this->user = $user;
+                $this->larUser = $user;
             }
             return $user;
         }
-        return $this->user;
+        return $this->larUser;
     }
 
     public function readRequest(Request $request) : void
@@ -135,12 +137,23 @@ class LoginService
             return $this->fail($failureCode, "Password or PIN not submitted or empty.");
         }
         $user = $this->getLaravelUser();
-        if ($user == null) {
+        $wpUser = WpUser::find($user->wp_user_id);
+        if ($wpUser == null) {
             return $this->fail($failureCode, "User not found when checking password.");
         }
-        if (!Hash::check($this->submitted->passwordOrPin, $user?->password)) {
-            return $this->fail($failureCode, "Invalid password for user '{$user?->id}'");
+        if (str_starts_with($wpUser->user_pass, '$P$')) { //iaortho.org seems to always use this
+            $hasher = new PasswordHash(8, true);
+            if (!$hasher->CheckPassword($this->submitted->passwordOrPin, $wpUser->user_pass)) {
+                return $this->fail($failureCode,
+                    "PHPass: Invalid password for user '{$wpUser->user_login}'");
+            }
+        } else { //this is not tested, we're duplicated iaortho.org WP functionality here
+            if (!password_verify($this->submitted->passwordOrPin, $wpUser?->user_pass)) {
+                return $this->fail($failureCode,
+                    "password_verify: Invalid password for user '{$wpUser?->user_login}'");
+            }
         }
+
         return true;
     }
 
@@ -204,7 +217,7 @@ class LoginService
                     "Found valid user data in WordPress but failed to create Laravel user. " .
                     "This shouldn't happen.");
             }
-            $this->user = $user;
+            $this->larUser = $user;
         }
         return true;
     }
@@ -270,11 +283,17 @@ class LoginService
 
     public function savePassword() : User|null
     {
-        $user = $this->getLaravelUser();
-        if ($user == null) {
+        $larUser = $this->getLaravelUser();
+        if ($larUser == null) {
             $this->fail(ApiResponse::RESULT_SERVER_ERROR, "No user to log in.");
             return null;
         }
+        $wpUser = WpUser::find($larUser->wp_user_id);
+        if ($wpUser == null) {
+            $this->fail(ApiResponse::RESULT_SERVER_ERROR, "User not found in WordPress.");
+            return null;
+        }
+
         $newPassword = $this->submitted->newPassword;
         if (trim($newPassword) != $newPassword) {
             $this->failResponse = new ApiResponse(
@@ -295,7 +314,13 @@ class LoginService
         if ($this->failed()) {
             return null;
         }
-        $user->password = Hash::make($newPassword);
+        $hasher = new PasswordHash(8, true);
+        $wpUser->user_pass = $hasher->HashPassword($newPassword);
+
+        if (!$wpUser->save()) {
+            $this->fail(ApiResponse::RESULT_SERVER_ERROR, "Failed to save new user password.");
+            return null;
+        }
 
         return $this->finalizeLogin(true);
     }
