@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 class MemberResource extends ApiResource
 {
-    protected $roleService = null;
+    protected static $roleService = null;
 
     public static function getRequiredUserMetas() : array
     {
@@ -25,16 +25,14 @@ class MemberResource extends ApiResource
      */
     public function toArray(Request $request): array
     {
-        if ($this->roleService == null) {
-            $this->roleService = new WpUserRoleService();
+        if (self::$roleService == null) {
+            self::$roleService = new WpUserRoleService();
         }
 
-
-
-        return [
+        $out = [
             'MID'   => $this->getMID(),
             'Name'  => $this->getFullName(),
-            'Type'  => $this->roleService->getUserAccountType($this->resource),
+            'Type'  => self::$roleService->getUserAccountType($this->resource),
                 //not sure about this one. There's a field to enter it in wp-admin but I don't see it displayed on the site
             'PR'    => $this->getMeta('company', ''),
             'City'  => $this->getMeta('filter_city', ''),
@@ -46,5 +44,13 @@ class MemberResource extends ApiResource
             'EM'    => $this->user_email,
             'Web'   => $this->user_url,
         ];
+        //do a whenLoaded() kind of thing for office_lat and office_lng
+        $lat = $this->getMeta('office_lat', false);
+        $lng = $this->getMeta('office_lng', false);
+        if ($lat !== false && $lng !== false) {
+            $out['LAT'] = $lat;
+            $out['LNG'] = $lng;
+        }
+        return $out;
     }
 }

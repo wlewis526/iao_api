@@ -130,6 +130,34 @@ class WpUser extends AbstractWpModel
         return $address;
     }
 
+    //member roles should be the return value of WpUserRoleService::getMemberRoleNames(), or just its keys
+    public function scopeInRoles($query, $memberRoles)
+    {
+        $memberRoleKeys = $memberRoles->keys();
+        if ($memberRoleKeys->count() < 1) {
+            return $query->whereRaw('0');
+        }
+        if (is_numeric($memberRoleKeys->first())) {
+            $memberInternalRoles = $memberRoles;
+        } else {
+            $memberInternalRoles = $memberRoleKeys;
+        }
+
+        return $query->whereHas('wpMetas', function ($roleQuery) use ($memberInternalRoles) {
+            $roleQuery->where('meta_key', 'wp_capabilities')->where(function($roleOrQuery) use ($memberInternalRoles) {
+                $first = true;
+                foreach ($memberInternalRoles as $memberRole) {
+                    if ($first) {
+                        $roleOrQuery->where('meta_value', 'like', "%{$memberRole}%");
+                        $first = false;
+                    } else {
+                        $roleOrQuery->orWhere('meta_value', 'like', "%{$memberRole}%");
+                    }
+                }
+            });
+        });
+    }
+
     public function hasTechnique($techniqueName) : bool
     {
         $nameLower = strtolower(trim($techniqueName));

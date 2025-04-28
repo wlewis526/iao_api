@@ -33,6 +33,7 @@ Route::prefix('v1')->group(function() {
         Route::match($httpMethods, 'submitCE',      [ ContinuingEdController::class, 'submitCE' ]);
 
         Route::match($httpMethods, 'readMembDir',   [ MemberController::class, 'readMembDir' ]);
+        Route::match($httpMethods, 'findADentist',  [ MemberController::class, 'findADentist' ]);
 
         Route::match($httpMethods, 'readJournalRange',    [ JournalController::class, 'readJournalRange' ]);
         Route::match($httpMethods, 'readCurrIJO',         [ JournalController::class, 'readCurrIJO' ]);
