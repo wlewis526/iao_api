@@ -27,7 +27,8 @@ class LoggedInMiddleware
             $service->checkApiKey() &&
             $service->checkWpUserLogin() &&
             $service->checkUserHash() &&
-            $service->checkDeviceID()
+            $service->checkDeviceID() &&
+            $service->checkUserMembership()
         ) {
             Auth::setUser($service->getLaravelUser());
             return $next($request);

@@ -13,7 +13,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use tvorwachs\Phpass\PasswordHash;
 
-//TODO: need to check user validity and possibly member type
 class LoginService
 {
     protected object $submitted;
@@ -128,6 +127,20 @@ class LoginService
         if (empty($this->submitted->user_hash) || $user?->user_hash != $this->submitted->user_hash) {
             return $this->fail(-97, "Invalid hash for user '{$user?->id}': "
                 . "submitted UserHash '{$this->submitted->user_hash}' found user_hash '{$user?->user_hash}'");
+        }
+        return true;
+    }
+
+    public function checkUserMembership() : bool
+    {
+        $roleService = new WpUserRoleService();
+        $allowedRoles = $roleService->getAppPermittedRoleNames();
+        $larUser = $this->getLaravelUser();
+        $wpUser = WpUser::find($larUser?->wp_user_id);
+        $userRole = $roleService->getUserAccountType($wpUser);
+        if (empty($userRole) || !$allowedRoles->contains($userRole)) {
+            return $this->fail(ApiResponse::RESULT_UNAUTHORIZED,
+                "Unauthorized account type for user '{$larUser?->wp_user_id}': '{$userRole}'");
         }
         return true;
     }

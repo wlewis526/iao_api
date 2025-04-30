@@ -24,7 +24,8 @@ class IaoLoginController extends Controller
             $service->checkApiKey() &&
             $service->checkApiSecret() &&
                 //this will copy user data from WP to Laravel whether user is authed or not
-            $service->checkWpUserLoginOrCreate(-1)
+            $service->checkWpUserLoginOrCreate(-1) &&
+            $service->checkUserMembership()
         )) {
             return $service->getFailResponse();
         }
@@ -61,7 +62,8 @@ class IaoLoginController extends Controller
             $service->checkApiKey() &&
             $service->checkApiSecret() &&
             //this will copy user data from WP to Laravel whether user is authed or not
-            $service->checkWpUserLoginOrCreate(-1)
+            $service->checkWpUserLoginOrCreate(-1) &&
+            $service->checkUserMembership()
         )) {
             return $service->getFailResponse();
         }

@@ -20,7 +20,7 @@ trait ApiResponseTrait
         -97 => "invalid user credentials",
         -96 => "invalid user pin",
         -90 => "validation error",
-        -89 => "unauthorized", //Authenticated but not authorized for a specific endpoint. This should never happen.
+        -89 => "unauthorized", //Invalid user role.
 
         -1 => "invalid password or pin", // per the SRD - returned in /login when both password and pin are rejected
 

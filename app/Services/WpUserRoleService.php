@@ -82,4 +82,11 @@ class WpUserRoleService
            return str_starts_with($friendlyRoleName, 'Member');
         });
     }
+
+    public function getAppPermittedRoleNames() : \Illuminate\Support\Collection
+    {
+        $memberRoles = $this->getMemberRoleNames();
+        $memberRoles->add("Administrator");
+        return $memberRoles;
+    }
 }
