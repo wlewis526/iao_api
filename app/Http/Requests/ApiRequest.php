@@ -3,12 +3,16 @@
 namespace App\Http\Requests;
 
 use App\Exceptions\ForbiddenException;
+use App\Exceptions\InvalidApiKeyException;
 use App\Exceptions\ValidationException;
+use App\Rules\GuestApiKeyRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Support\Facades\Log;
 
 class ApiRequest extends FormRequest
 {
+    const PARAM_API_KEY = 'APIKey';
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -24,7 +28,16 @@ class ApiRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [];
+        return [
+            self::PARAM_API_KEY => [ 'required', new GuestApiKeyRule ],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            (self::PARAM_API_KEY . ".required") => "API Key is required.",
+        ];
     }
 
     protected function failedAuthorization()
@@ -34,6 +47,12 @@ class ApiRequest extends FormRequest
 
     protected function failedValidation(Validator $validator)
     {
-        throw new ValidationException($validator->errors()->first());
+        $errors = $validator->errors();
+        $apiKeyError = $errors->first(self::PARAM_API_KEY);
+        if ($apiKeyError != null) { //API Key errors have a special error code
+            throw new InvalidApiKeyException($apiKeyError);
+        } else {
+            throw new ValidationException($errors->first());
+        }
     }
 }

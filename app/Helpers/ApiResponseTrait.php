@@ -8,6 +8,8 @@ use Illuminate\Support\Carbon;
 trait ApiResponseTrait
 {
     const RESULT_SERVER_ERROR = -99;
+
+    const RESULT_INVALID_API_KEY = -98;
     const RESULT_VALIDATION_ERROR = -90;
     const RESULT_UNAUTHORIZED = -89;
 
@@ -35,7 +37,9 @@ trait ApiResponseTrait
     protected function initApiResponse($code = 0, $status = '')
     {
         $this->Status = $status;
-        $this->setResultCode($code);
+        if ($this->Result === 0) {
+            $this->setResultCode($code);
+        }
         $this->DT = Carbon::now('utc')->format(Carbon::ATOM);
     }
 

@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ApiResponse;
+use App\Http\Requests\ApiRequest;
 use App\Http\Requests\JournalSearchRequest;
 use App\Http\Resources\JournalResource;
 use App\Models\WpJournal;
@@ -41,7 +42,7 @@ class JournalController extends Controller
         return JournalResource::collection($journals);
     }
 
-    public function readCurrIJO()
+    public function readCurrIJO(ApiRequest $request)
     {
         $journal = WpJournal::where('publisher', 'like', 'IJO')
             ->where('status_type', WpJournal::STATUS_ACTIVE)

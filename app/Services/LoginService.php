@@ -5,6 +5,7 @@ use App\Helpers\ApiResponse;
 use App\Helpers\ApiResponseMeta;
 use App\Helpers\ApiResponseMetaDebug;
 use App\Helpers\Debug;
+use App\Http\Requests\ApiRequest;
 use App\Models\User;
 use App\Models\WpUser;
 use Illuminate\Http\Request;
@@ -80,7 +81,7 @@ class LoginService
 
     public function readRequest(Request $request) : void
     {
-        $this->submitted->apiKey = $request->get('APIKey');
+        $this->submitted->apiKey = $request->get(ApiRequest::PARAM_API_KEY );
         $this->submitted->apiSecret = $request->get('APISecret');
         $this->submitted->wp_user_login = $request->get("UID");
         $this->submitted->passwordOrPin = $request->get("PWKey");

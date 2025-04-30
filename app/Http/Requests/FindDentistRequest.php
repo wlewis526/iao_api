@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\GuestApiKeyRule;
+
 class FindDentistRequest extends SearchRequest
 {
     public function rules(): array
     {
         return [
+            self::PARAM_API_KEY => [ 'required', new GuestApiKeyRule ],
             'PAGE' => 'integer|min:0',
             'LAT' => 'required|numeric|between:-90,90',
             'LNG' => 'required|numeric|between:-180,180',
@@ -22,6 +25,7 @@ class FindDentistRequest extends SearchRequest
             "or a maximum north-south and east-west distance in miles (RangeNS and RangeEW).";
 
         return [
+            (self::PARAM_API_KEY . ".required") => "API Key is required.",
             'LAT' => 'Latitude (LAT) must be a number between -90 and 90.',
             'LNG' => 'Longitude (LNG) must be a number between -180 and 180.',
             'RAD' => $boundsMsg,
