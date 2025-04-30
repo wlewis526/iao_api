@@ -87,6 +87,9 @@ class WpUserRoleService
     {
         $memberRoles = $this->getMemberRoleNames();
         $memberRoles->add("Administrator");
+        $memberRoles->add("Journal - Complimentary");
+        $memberRoles->add("Journal - Online Only");
+        $memberRoles->add("Non-member/Staff/Advisor");
         return $memberRoles;
     }
 }
