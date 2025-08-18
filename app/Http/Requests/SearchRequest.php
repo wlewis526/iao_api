@@ -15,7 +15,7 @@ class SearchRequest extends ApiRequest
         ];
     }
 
-    protected function explodeArg($arg) : \Illuminate\Support\Collection
+    public function explodeArg($arg) : \Illuminate\Support\Collection
     {
         $str = $this->get($arg, "");
         return collect(explode(",", $str))->map(function ($item) {

@@ -19,4 +19,13 @@ class JournalSearchRequest extends SearchRequest
         return $this->explodeArg('DDQtr');
     }
 
+    public function months()
+    {
+        return $this->explodeArg('DDMonths');
+    }
+
+    public function tags()
+    {
+        return $this->explodeArg('DDTags');
+    }
 }
