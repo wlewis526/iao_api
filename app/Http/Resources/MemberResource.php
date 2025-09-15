@@ -14,7 +14,7 @@ class MemberResource extends ApiResource
         return [
             'prefix', 'first_name', 'middle_name', 'last_name', 'suffix', 'degrees', 'wp_capabilities', 'company',
             'street_address', 'address_two', 'filter_city', 'filter_state', 'filter_country', 'postal_code',
-            'phone_number', 'fax',
+            'phone_number', 'fax', 'paidthru', 'section',
         ];
     }
 
@@ -38,11 +38,13 @@ class MemberResource extends ApiResource
             'City'  => $this->getMeta('filter_city', ''),
             'State' => $this->getMeta('filter_state', ''),
             'Ctry'  => $this->getMeta('filter_country', ''),
+            'Section'=> $this->getMeta('section', ''),
             'Phone' => $this->getMeta('phone_number', ''),
             'Addr'  => $this->getFullAddress(),
             'Fax'   => $this->getMeta('fax', ''),
             'EM'    => $this->user_email,
             'Web'   => $this->user_url,
+            'PaidThru' => $this->getMeta('paidthru', ''),
         ];
         //do a whenLoaded() kind of thing for office_lat and office_lng
         $lat = $this->getMeta('office_lat', false);

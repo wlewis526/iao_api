@@ -14,6 +14,7 @@ class JournalResource extends ApiResource
     public function toArray(Request $request): array
     {
         return [
+            'NAME' => $this->name,
             'DESC' => $this->description,
             'PATH' => $this->url(),
             'FAM' => $this->publisher,
