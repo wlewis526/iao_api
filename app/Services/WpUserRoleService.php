@@ -8,6 +8,41 @@ class WpUserRoleService
 {
     protected static $ROLES_DATA = null;
 
+    //Users with these roles appear in member search
+    const MEMBER_ROLES = [
+        'Member - Associate',
+        'Member - Active',
+        'Member - Diplomate',
+        'Member - Fellow',
+        'Member - Lifetime',
+        'Member - Lifetime Active',
+        'Member - Lifetime Diplomate',
+        'Member - Lifetime Fellow',
+    ];
+
+    //users with these roles can log into the app
+    const APP_PERMITTED_ROLES = [
+        'Member - Associate',
+        'Member - Active',
+        'Member - Diplomate',
+        'Member - Fellow',
+        'Member - Lifetime',
+        'Member - Lifetime Active',
+        'Member - Lifetime Diplomate',
+        'Member - Lifetime Fellow',
+        'Administrator',
+        'Journal - Complimentary',
+        'Journal - Online Only',
+        'Journal - Subscriber',
+        'Member - Board Eligible',
+        'Member - Dental Auxiliary',
+        'Member - Event',
+        'Member - Honorary',
+        'Member - Student',
+        'Member - Vendor',
+        'Non-member/Staff/Advisor',
+    ];
+
     protected function loadRolesData() : void
     {
         $rows = DB::connection('iao')->select(
@@ -79,17 +114,14 @@ class WpUserRoleService
     public function getMemberRoleNames() : \Illuminate\Support\Collection
     {
         return $this->getRoleNames()->filter(function ($friendlyRoleName) {
-           return str_starts_with($friendlyRoleName, 'Member');
+           return in_array($friendlyRoleName, self::MEMBER_ROLES);
         });
     }
 
     public function getAppPermittedRoleNames() : \Illuminate\Support\Collection
     {
-        $memberRoles = $this->getMemberRoleNames();
-        $memberRoles->add("Administrator");
-        $memberRoles->add("Journal - Complimentary");
-        $memberRoles->add("Journal - Online Only");
-        $memberRoles->add("Non-member/Staff/Advisor");
-        return $memberRoles;
+        return $this->getRoleNames()->filter(function ($friendlyRoleName) {
+            return in_array($friendlyRoleName, self::APP_PERMITTED_ROLES);
+        });
     }
 }
