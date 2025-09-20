@@ -31,15 +31,7 @@ class WpUserRoleService
         'Member - Lifetime Diplomate',
         'Member - Lifetime Fellow',
         'Administrator',
-        'Journal - Complimentary',
-        'Journal - Online Only',
-        'Journal - Subscriber',
         'Member - Board Eligible',
-        'Member - Dental Auxiliary',
-        'Member - Event',
-        'Member - Honorary',
-        'Member - Student',
-        'Member - Vendor',
         'Non-member/Staff/Advisor',
     ];
 
