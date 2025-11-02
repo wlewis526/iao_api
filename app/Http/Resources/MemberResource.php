@@ -30,21 +30,21 @@ class MemberResource extends ApiResource
         }
 
         $out = [
-            'MID'   => $this->getMID(),
-            'Name'  => $this->getFullName(),
-            'Type'  => self::$roleService->getUserAccountType($this->resource),
+            'MID'       => $this->getMID(),
+            'Name'      => $this->getFullName(),
+            'Type'      => self::$roleService->getUserAccountType($this->resource),
                 //not sure about this one. There's a field to enter it in wp-admin but I don't see it displayed on the site
-            'PR'    => $this->getMeta('company', ''),
-            'City'  => $this->getMeta('filter_city', ''),
-            'State' => $this->getMeta('filter_state', ''),
-            'Ctry'  => $this->getMeta('filter_country', ''),
-            'Section'=> $this->getMeta('section', ''),
-            'Phone' => $this->getMeta('phone_number', ''),
-            'Addr'  => $this->getFullAddress(),
-            'Fax'   => $this->getMeta('fax', ''),
-            'EM'    => $this->user_email,
-            'Web'   => $this->user_url,
-            'PaidThru' => $this->getMeta('paidthru', ''),
+            'PR'        => $this->getMeta('company', ''),
+            'City'      => $this->getMeta('filter_city', ''),
+            'State'     => $this->getMeta('filter_state', ''),
+            'Ctry'      => $this->getMeta('filter_country', ''),
+            'Section'   => $this->getMeta('section', ''),
+            'Phone'     => $this->getMeta('phone_number', ''),
+            'Addr'      => $this->getFullAddress(),
+            'Fax'       => $this->getMeta('fax', ''),
+            'EM'        => $this->user_email,
+            'Web'       => $this->user_url,
+            'PaidThru'  => $this->getMeta('paidthru', ''),
         ];
         //do a whenLoaded() kind of thing for office_lat and office_lng
         $lat = $this->getMeta('office_lat', false);

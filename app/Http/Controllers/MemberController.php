@@ -73,6 +73,22 @@ class MemberController extends Controller
                 return $countryQuery->where('meta_key', 'filter_country')->whereIn('meta_value', $filterCountryArray);
             });
         }
+
+        $likeMatches = [
+            'DDCity' => 'filter_city',
+            'DDState' => 'filter_state',
+            'DDSection' => 'section',
+        ];
+        foreach ($likeMatches as $requestField => $metaKey) {
+            $requestValue = $request->get($requestField, '');
+            if (!empty($requestValue)) {
+                $query->whereHas('wpMetas', function($filterQuery) use ($metaKey, $requestValue) {
+                    return $filterQuery->where('meta_key', $metaKey)->where('meta_value', 'like', "%{$requestValue}%");
+                });
+            }
+        }
+
+        /*
         $filterCity = $request->get('DDCity', '');
         if (!empty($filterCity)) {
             $query->whereHas('wpMetas', function ($cityQuery) use ($filterCity) {
@@ -86,6 +102,7 @@ class MemberController extends Controller
                 return $stateQuery->where('meta_key', 'filter_state')->where('meta_value', 'like', "%{$filterState}%");
             });
         }
+        */
 
         $members = $query->get();
         if ($members->count() < 1) {
