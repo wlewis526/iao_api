@@ -35,6 +35,8 @@ class MemberResource extends ApiResource
         $out = [
             'MID'       => $this->getMID(),
             'Name'      => $this->getFullName(),
+            'FN'        => $this->getMeta('first_name', ''),
+            'LN'        => $this->getMeta('last_name', ''),
             'Type'      => $accountType,
                 //not sure about this one. There's a field to enter it in wp-admin but I don't see it displayed on the site
             'PR'        => $visible ? $this->getMeta('company', '') : '',
