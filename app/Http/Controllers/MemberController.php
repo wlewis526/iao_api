@@ -17,8 +17,9 @@ class MemberController extends Controller
         $limit = $request->resultsPerPage();
         $offset = $request->get('PAGE', 0) * $limit;
 
-        //Get users that have roles that start with 'Member'.
-        $memberRoles = $roleService->getMemberRoleNames();
+        //We're getting all APP PERMITTED role names here, not just members. Administrators, Member - Board Eligible's,
+        //and Non-Member Staff Advisors will be returned with Visible = 0 and a lot of their info blanked out
+        $memberRoles = $roleService->getAppPermittedRoleNames();
         if ($memberRoles->count() < 1) {
             return new ApiResponse(new ApiResponseMeta(-99, "No member roles found in database."));
         }

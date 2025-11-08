@@ -29,29 +29,33 @@ class MemberResource extends ApiResource
             self::$roleService = new WpUserRoleService();
         }
 
+        $accountType = self::$roleService->getUserAccountType($this->resource);
+        $visible = self::$roleService->getMemberRoleNames()->contains($accountType);
+
         $out = [
             'MID'       => $this->getMID(),
             'Name'      => $this->getFullName(),
-            'Type'      => self::$roleService->getUserAccountType($this->resource),
+            'Type'      => $accountType,
                 //not sure about this one. There's a field to enter it in wp-admin but I don't see it displayed on the site
-            'PR'        => $this->getMeta('company', ''),
-            'City'      => $this->getMeta('filter_city', ''),
-            'State'     => $this->getMeta('filter_state', ''),
-            'Ctry'      => $this->getMeta('filter_country', ''),
-            'Section'   => $this->getMeta('section', ''),
-            'Phone'     => $this->getMeta('phone_number', ''),
-            'Addr'      => $this->getFullAddress(),
-            'Fax'       => $this->getMeta('fax', ''),
-            'EM'        => $this->user_email,
-            'Web'       => $this->user_url,
-            'PaidThru'  => $this->getMeta('paidthru', ''),
+            'PR'        => $visible ? $this->getMeta('company', '') : '',
+            'City'      => $visible ? $this->getMeta('filter_city', '') : '',
+            'State'     => $visible ? $this->getMeta('filter_state', '') : '',
+            'Ctry'      => $visible ? $this->getMeta('filter_country', '') : '',
+            'Section'   => $visible ? $this->getMeta('section', '') : '',
+            'Phone'     => $visible ? $this->getMeta('phone_number', '') : '',
+            'Addr'      => $visible ? $this->getFullAddress() : '',
+            'Fax'       => $visible ? $this->getMeta('fax', '') : '',
+            'EM'        => $visible ? $this->user_email : '',
+            'Web'       => $visible ? $this->user_url : '',
+            'PaidThru'  => $visible ? $this->getMeta('paidthru', '') : '',
+            'Visible'   => $visible,
         ];
         //do a whenLoaded() kind of thing for office_lat and office_lng
         $lat = $this->getMeta('office_lat', false);
         $lng = $this->getMeta('office_lng', false);
         if ($lat !== false && $lng !== false) {
-            $out['LAT'] = $lat;
-            $out['LNG'] = $lng;
+            $out['LAT'] = $visible ? $lat : '';
+            $out['LNG'] = $visible ? $lng : '';
         }
         return $out;
     }
