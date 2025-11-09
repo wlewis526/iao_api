@@ -47,7 +47,7 @@ class MemberResource extends ApiResource
             'Phone'     => $visible ? $this->getMeta('phone_number', '') : '',
             'Addr'      => $visible ? $this->getFullAddress() : '',
             'Fax'       => $visible ? $this->getMeta('fax', '') : '',
-            'EM'        => $visible ? $this->user_email : '',
+            'EM'        => $this->user_email,
             'Web'       => $visible ? $this->user_url : '',
             'PaidThru'  => $visible ? $this->getMeta('paidthru', '') : '',
             'Visible'   => $visible,
