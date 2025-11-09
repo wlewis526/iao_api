@@ -14,10 +14,12 @@ class WpUserRoleService
         'Member - Active',
         'Member - Diplomate',
         'Member - Fellow',
+        'Member - Board Eligible',
         'Member - Lifetime',
         'Member - Lifetime Active',
         'Member - Lifetime Diplomate',
         'Member - Lifetime Fellow',
+        'Member - Lifetime Board Eligible',
     ];
 
     //users with these roles can log into the app
@@ -26,12 +28,13 @@ class WpUserRoleService
         'Member - Active',
         'Member - Diplomate',
         'Member - Fellow',
+        'Member - Board Eligible',
         'Member - Lifetime',
         'Member - Lifetime Active',
         'Member - Lifetime Diplomate',
         'Member - Lifetime Fellow',
+        'Member - Lifetime Board Eligible',
         'Administrator',
-        'Member - Board Eligible',
         'Non-member/Staff/Advisor',
     ];
 

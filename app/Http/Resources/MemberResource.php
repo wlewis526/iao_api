@@ -30,7 +30,7 @@ class MemberResource extends ApiResource
         }
 
         $accountType = self::$roleService->getUserAccountType($this->resource);
-        $visible = self::$roleService->getMemberRoleNames()->contains($accountType);
+        $visible = self::$roleService->getMemberRoleNames()->contains($accountType) && $this->isPaymentCurrent();
 
         $out = [
             'MID'       => $this->getMID(),

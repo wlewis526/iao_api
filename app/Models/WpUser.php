@@ -177,6 +177,29 @@ class WpUser extends AbstractWpModel
     }
 
     /*
+     * Return true iff the user has a valid 'paidthru' meta value representing a calendar year,
+     * and the current date is before October 1 of that year.
+     *
+     * This logic is copied from plugins/iao-custom-features/includes/gform.php.
+     */
+    public function isPaymentCurrent() : bool
+    {
+        $paidThruYear = $this->getMeta('paidthru', '');
+        $isCurrent = false;
+        if (strlen($paidThruYear) == 4) {
+            $intThruYear = intval($paidThruYear);
+            if ($intThruYear > 999 && $intThruYear < 10000) {	//valid value, we got a 4-digit year
+                $lastDay = "{$paidThruYear}-10-01";
+                $today = date("Y-m-d");
+                if ($today < $lastDay) {
+                    $isCurrent = true;
+                }
+            }
+        }
+        return $isCurrent;
+    }
+
+    /*
     public function getAccountType() : string|null
     {
         $str = $this->getMeta('wp_capabilities');
