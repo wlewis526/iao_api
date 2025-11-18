@@ -189,7 +189,9 @@ class WpUser extends AbstractWpModel
         if (strlen($paidThruYear) == 4) {
             $intThruYear = intval($paidThruYear);
             if ($intThruYear > 999 && $intThruYear < 10000) {	//valid value, we got a 4-digit year
-                $lastDay = "{$paidThruYear}-10-01";
+                //this is a logic change compared to iaortho.org. Members are "paid up" through the end of the calendar year
+                //even though the iaortho.org profile page shows their payment lapsed on October 1
+                $lastDay = "{$paidThruYear}-12-31";
                 $today = date("Y-m-d");
                 if ($today < $lastDay) {
                     $isCurrent = true;
