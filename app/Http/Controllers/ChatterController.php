@@ -10,9 +10,11 @@ namespace App\Http\Controllers;
  */
 
 use App\Exceptions\ChatException;
-use App\Http\Requests\Chat\ChatterGetByEmailRequest;
-use App\Http\Requests\Chat\ChatterUpsertRequest;
+use App\Http\Requests\Chat\ChatterGetByEmailApiRequest;
+use App\Http\Requests\Chat\ChatterUpsertApiRequest;
 use App\Http\Resources\Chat\ChatterResource;
+use App\Models\Chat;
+use App\Models\ChatParticipant;
 use App\Models\Chatter;
 use App\Models\WpUser;
 use Illuminate\Http\Client\Request;
@@ -41,7 +43,7 @@ class ChatterController extends Controller
      *
      * Used to get other users when adding them to chat.
      */
-    public function getByEmail(ChatterGetByEmailRequest $request)
+    public function getByEmail(ChatterGetByEmailApiRequest $request)
     {
         $chatter = Chatter::where('email', $request->input('email'))->first();
         if ($chatter === null) {
@@ -61,13 +63,14 @@ class ChatterController extends Controller
      * Old server would submit an iao_member_id for logged in users,
      * but it was only used from logged-in users and we can just pull it from wpUser. So now the value is ignored.
      */
-    public function upsert(ChatterUpsertRequest $request)
+    public function upsert(ChatterUpsertApiRequest $request)
     {
         $firebase_token = $request->input('firebase_token');
         $name = $request->input('name');
         $email = $request->input('email');
 
         $wpUser = WpUser::current();
+
         //Anonymous user
         if ($wpUser === null) {
             //see if we have a previous anonymous user with the same email
@@ -114,6 +117,8 @@ class ChatterController extends Controller
         }
         $othersWithToken = $othersWithTokenQuery->get();
 
+        $assignToPublicChat = !$chatter->exists;
+
         DB::beginTransaction();
         try {
             //set token to null for any other records that have the same token
@@ -127,6 +132,17 @@ class ChatterController extends Controller
         } catch (\Exception $ex) {
             DB::rollBack();
             throw new ChatException($ex->getMessage(), 500);
+        }
+
+        //if we created a new chatter, add it to all public chats (should only be 1)
+        if ($assignToPublicChat) {
+            foreach (Chat::where('chat_type', 'public')->get() as $publicChat) {
+                $participant = new ChatParticipant([
+                    'chat_id' => $publicChat->id,
+                    'chatter_id' => $chatter->id,
+                ]);
+                $participant->save();
+            }
         }
 
         return new ChatterResource($chatter);

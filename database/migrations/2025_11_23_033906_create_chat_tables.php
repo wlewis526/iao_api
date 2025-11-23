@@ -19,8 +19,10 @@ return new class extends Migration
             $table->id();
             $table->string('title')->nullable();
             $table->enum('chat_type', self::CHAT_TYPES)->nullable();
+            $table->unsignedBigInteger('owner_chatter_id')->nullable();
             $table->timestamp('created_at')->nullable();
             $table->softDeletes();
+            $table->foreign('owner_chatter_id')->references('id')->on('chatters');
         });
 
         Schema::create('chatters', function (Blueprint $table) {
@@ -39,6 +41,7 @@ return new class extends Migration
             }
             $table->timestamps();
             $table->softDeletes();
+            $table->foreign('user_id')->references('id')->on('users');
         });
 
         Schema::create('chat_messages', function (Blueprint $table) {
@@ -60,8 +63,8 @@ return new class extends Migration
 
         Schema::create('chat_participants', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('chat_id')->references('id')->on('chats');
-            $table->foreignId('chatter_id')->references('id')->on('chatters');
+            $table->foreignId('chat_id')->references('id')->on('chats')->onDelete('cascade');
+            $table->foreignId('chatter_id')->references('id')->on('chatters')->onDelete('cascade');
             $table->timestamp('created_at')->nullable();
             $table->softDeletes();
         });

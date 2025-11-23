@@ -1,24 +1,17 @@
 <?php
-
 namespace App\Http\Requests\Chat;
 
-use App\Exceptions\ChatException;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Auth;
 
-/*
- * Wrapper class in case of shenanigans in chat server migration
- */
-class ChatRequest extends FormRequest
+class ChatRequest extends ChatApiRequest
 {
-    protected function failedAuthorization()
+    public function authorize(): bool
     {
-        throw new ChatException("Unauthorized", 403);
+        return $this->getChatter() != null;
     }
 
-    protected function failedValidation(Validator $validator)
+    public function getChatter()
     {
-        $errors = $validator->errors();
-        throw new ChatException($errors->first(), 400);
+        return Auth::user()?->chatter;
     }
 }

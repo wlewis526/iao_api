@@ -48,4 +48,18 @@ class Chatter extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /*
+     * This pattern is repeated over and over in the old server. Just pass this into ChatResource::collection
+     */
+    public function getChatsByType(string... $chatTypes)
+    {
+        if (is_array($chatTypes[0])) {
+            $types = $chatTypes[0];
+        }
+        return $this->chats()->whereIn('chat_type', $this->chatTypes)
+            ->with(['owner', 'chatters', 'lastMessage'])
+            ->withCount('messages')
+            ->get();
+    }
 }

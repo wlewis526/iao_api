@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Requests\Chat;
 
-class ChatterUpsertRequest extends ChatRequest
+class ChatterUpsertApiRequest extends ChatApiRequest
 {
     public function rules(): array
     {
