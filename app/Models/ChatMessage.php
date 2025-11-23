@@ -18,9 +18,9 @@ class ChatMessage extends Model
         return $this->belongsTo(Chat::class);
     }
 
-    public function user() : BelongsTo
+    public function chatter() : BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Chatter::class);
     }
 
     public function attachment() : HasOne

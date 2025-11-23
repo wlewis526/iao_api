@@ -5,20 +5,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class ChatMember extends Model
+class ChatParticipant extends Model
 {
     use SoftDeletes;
     const UPDATED_AT = null;
 
-    protected $fillable = [ 'chat_id', 'iao_member_id', 'user_id', ];
+    protected $fillable = [ 'chat_id', 'chatter_id', ];
 
     public function chat() : BelongsTo
     {
         return $this->belongsTo(Chat::class);
     }
 
-    public function user() : BelongsTo
+    public function chatter() : BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Chatter::class);
     }
 }

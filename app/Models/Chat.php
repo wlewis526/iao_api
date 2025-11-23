@@ -21,14 +21,17 @@ class Chat extends Model
             ->orderByRaw('chat_messages.created_at ASC, chat_messages.id ASC');
     }
 
-    public function members() : HasMany
+    /*
+     * This is the pivot table. Use chatters() instead unless you're trying to do save data in a non-Laravel-cult way.
+     */
+    public function participants() : HasMany
     {
-        return $this->hasMany(ChatMember::class);
+        return $this->hasMany(ChatParticipant::class);
     }
 
-    public function users() : BelongsToMany
+    public function chatters() : BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'chat_members', 'chat_id', 'user_id', )
-            ->withPivot(['iao_member_id', 'deleted_at',]);
+        return $this->belongsToMany(
+            Chatter::class, 'chat_participants', 'chat_id', 'chatter_id');
     }
 }

@@ -7,23 +7,44 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+
+    const CHAT_TYPES = ['public', 'private', 'group', 'referral', 'case'];
+
     /**
      * Run the migrations.
      */
     public function up(): void
     {
         Schema::create('chats', function (Blueprint $table) {
-           $table->id();
-           $table->string('title')->nullable();
-           $table->enum('chat_type', Chat::CHAT_TYPES)->nullable();
-           $table->timestamp('created_at')->nullable();
-           $table->softDeletes();
+            $table->id();
+            $table->string('title')->nullable();
+            $table->enum('chat_type', self::CHAT_TYPES)->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->softDeletes();
+        });
+
+        Schema::create('chatters', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->string('iao_member_id')->nullable();
+            $table->string('name')->nullable();
+            $table->string('email')->nullable();
+            $table->string('firebase_token')->nullable();
+            foreach (self::CHAT_TYPES as $chatType) {
+                $table->boolean("{$chatType}_notify")->default(false);
+            }
+            //whether to get Firebase push messages
+            foreach (self::CHAT_TYPES as $chatType) {
+                $table->boolean("fcm_notify_{$chatType}")->default(true);
+            }
+            $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('chat_messages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('chat_id')->references('id')->on('chats');
-            $table->foreignId('user_id')->references('id')->on('users');
+            $table->foreignId('chatter_id')->references('id')->on('chatters');
             $table->text('message')->nullable();
             $table->timestamp('created_at')->nullable();
             $table->softDeletes();
@@ -37,14 +58,12 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable();
         });
 
-        Schema::create('chat_members', function (Blueprint $table) {
+        Schema::create('chat_participants', function (Blueprint $table) {
             $table->id();
             $table->foreignId('chat_id')->references('id')->on('chats');
-            $table->string('iao_member_id')->nullable();
-            $table->bigInteger('user_id')->nullable();
+            $table->foreignId('chatter_id')->references('id')->on('chatters');
             $table->timestamp('created_at')->nullable();
             $table->softDeletes();
-            $table->foreign('user_id')->references('id')->on('users');
         });
     }
 
@@ -53,9 +72,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('chat_members');
+        Schema::dropIfExists('chat_participants');
         Schema::dropIfExists('attachments');
         Schema::dropIfExists('chat_messages');
+        Schema::dropIfExists('chatters');
         Schema::dropIfExists('chats');
     }
 };

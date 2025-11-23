@@ -22,7 +22,6 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'firebase_token',
     ];
 
     /**
@@ -48,8 +47,8 @@ class User extends Authenticatable
         ];
     }
 
-    public function configs() : HasOne
+    public function chatter() : HasOne
     {
-        return $this->hasOne(UserConfig::class);
+        return $this->hasOne(Chatter::class);
     }
 }
