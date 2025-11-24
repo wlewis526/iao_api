@@ -1,11 +1,14 @@
 <?php
 namespace App\Models;
 
+use App\Exceptions\ChatException;
+use App\Services\WpUserRoleService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Chatter extends Model
 {
@@ -18,7 +21,7 @@ class Chatter extends Model
         //'name',
         //'email',
         //'user_id',
-        'firebase_token',
+        //'firebase_token',
         //'iao_member_id',
         'private_notify',
         'group_notify',
@@ -35,7 +38,8 @@ class Chatter extends Model
     public function chats() : BelongsToMany
     {
         return $this->belongsToMany(
-            Chat::class, 'chat_participants', 'chatter_id', 'chat_id');
+            Chat::class, 'chat_participants', 'chatter_id', 'chat_id')
+            ->wherePivot('deleted_at', null);
     }
 
     public function messages() : HasMany
@@ -61,5 +65,84 @@ class Chatter extends Model
             ->with(['owner', 'chatters', 'lastMessage'])
             ->withCount('messages')
             ->get();
+    }
+
+    public static function firstOrNewFor(WpUser $wpUser) : Chatter|null
+    {
+        if ($wpUser == null) {
+            return null;
+        }
+        $chatter = Chatter::where('iao_member_id', $wpUser->user_login)->first();
+        if ($chatter == null) {
+            $chatter = new Chatter();
+            $chatter->iao_member_id = $wpUser->user_login;
+            $chatter->email = $wpUser->user_email;
+            $chatter->name = $wpUser->getFullName();
+        }
+        //even if we got an existing record, update chatter->user relation if none was set already
+        if ($chatter->user_id < 1) {
+            $appUser = User::where('wp_user_id', $wpUser->ID)->first();
+            if ($appUser != null) {
+                $chatter->user_id = $appUser->id;
+            }
+        }
+        return $chatter;
+    }
+
+    public static function firstOrCreateFor(WpUser $wpUser) : Chatter|null
+    {
+        $chatter = self::firstOrNewFor($wpUser);
+        $assignToPublicChat = !$chatter->exists;
+
+        $chatter->saveOrFail();
+
+        if ($assignToPublicChat) {
+            DB::beginTransaction();
+            try {
+                foreach (Chat::where('chat_type', 'public')->get() as $publicChat) {
+                    $participant = new ChatParticipant([
+                        'chat_id' => $publicChat->id,
+                        'chatter_id' => $chatter->id,
+                    ]);
+                    $participant->saveOrFail();
+                }
+                DB::commit();
+            } catch (\Exception $ex) {
+                DB::rollBack();
+                $chatter->forceDelete();
+                throw $ex;
+            }
+        }
+        return $chatter;
+    }
+
+    public function isAnonymous() : bool
+    {
+        $memberId = $this->iao_member_id;
+        return empty($memberId);
+    }
+
+    public function saveFirebaseToken(string $firebase_token) : Chatter
+    {
+        //ok, finally, update the firebase token, the one thing we trust from the frontend
+        $this->firebase_token = $firebase_token;
+
+        $othersWithToken = Chatter::where('firebase_token', $firebase_token)->where('id', '<>', $this->id)->get();
+
+        DB::beginTransaction();
+        try {
+            //set token to null for any other records that have the same token
+            $othersWithToken->each(function (Chatter $other) {
+                $other->firebase_token = null;
+                $other->saveOrFail();
+            });
+            //create or update the requested chatter
+            $this->saveOrFail();
+            DB::commit();
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            throw $ex;
+        }
+        return $this;
     }
 }

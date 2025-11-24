@@ -7,6 +7,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class ChatResource extends JsonResource
 {
+    /*
+     * For cases the value of 'type' will change from 'public' to 'case', but I don't see anywhere on the FE it would matter
+     */
+
     public function toArray(Request $request): array
     {
         return [
@@ -15,7 +19,7 @@ class ChatResource extends JsonResource
             'type' => $this->chat_type,
             'created_by' => $this->owner_chatter_id,
             'created_at' => $this->created_at,
-            'is_deleted' => intval($this->deleted_at == null),
+            'is_deleted' => intval($this->deleted_at != null),
             'created_by_name' => $this->whenLoaded('owner', function () {
                     return $this->owner->name;
                 }),

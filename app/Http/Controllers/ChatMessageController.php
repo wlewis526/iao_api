@@ -1,0 +1,164 @@
+<?php
+namespace App\Http\Controllers;
+
+/*
+ * Port of old server chatController and caseController message endpoints.
+ */
+
+use App\Exceptions\ChatException;
+use App\Http\Requests\Chat\AttachmentCreateRequest;
+use App\Http\Requests\Chat\ChatMessageCreateRequest;
+use App\Http\Requests\Chat\ChatRequest;
+use App\Http\Resources\Chat\ChatMessageResource;
+use App\Models\Attachment;
+use App\Models\ChatMessage;
+use App\Services\PushNotiService;
+use Illuminate\Support\Facades\DB;
+
+class ChatMessageController extends Controller
+{
+    public function index(ChatRequest $request, $chat_id)
+    {
+        $chat = $request->getParticipatingChatOrFail($chat_id);
+        $messages = $chat->messages()->with('chatter')->with('attachments')->get();
+        return ChatMessageResource::collection($messages);
+    }
+
+    public function create(ChatMessageCreateRequest $request, PushNotiService $pushNoti, $chat_id)
+    {
+        $chat = $request->getParticipatingChatOrFail($chat_id);
+        $text = trim($request->input('message'));
+        $message = new ChatMessage([
+            'chat_id' => $chat_id,
+            'chatter_id' => $request->getChatter()->id,
+            'message' => $text,
+        ]);
+        if (!$message->save()) {
+            throw new ChatException("Failed to save message.", 500);
+        }
+
+        if ($chat->chat_type == "case") {
+            $pushNoti->send(
+                recipients: $chat->chatters,
+                title: "Ortho - New Message Received",
+                body: $chat->title,
+                notiType: "new_case_message",
+                args: [
+                    'caseId' => $message->chat_id,
+                    'case_id' => $message->chat_id,
+                    'case_title' => $chat->title,
+                ]
+            );
+        } else {
+            $pushNoti->send(
+                recipients: $chat->chatters,
+                title: $chat->chat_type == "public" ? "Ortho - Public Message" : "Ortho - Chat Message",
+                body: $text,
+                notiType: $chat->chat_type == "public" ? "new_public_message" : "new_chat_message",
+                args: [
+                    'chatId' => $message->chat_id,
+                    'chat_id' => $message->chat_id,
+                    'chat_type' => $chat->chat_type,
+                    'chat_title' => $chat->title,
+                ]
+            );
+        }
+
+        //TODO: not sure about this
+        return new ChatMessageResource($message);
+    }
+
+    public function uploadAttachment(AttachmentCreateRequest $request, $message_id)
+    {
+        $message = $request->getOwnedMessageOrFail($message_id);
+            //not used, just checking that user is still in the chat
+        $chat = $request->getParticipatingChatOrFail($message->chat_id);
+
+        // All my homies hate file uploading.
+        // There is between a zero and negative infinity percent chance this will work on the first try.
+        try {
+            $file = $request->file('file');
+            $newName = "" . time() . "_" . rand(1000000, 9999999) . "." . $file->getClientOriginalExtension();
+            $uploadToDir = public_path('uploads');
+            $file->move($uploadToDir, $newName);
+        } catch (\Exception $ex) {
+            throw new ChatException("Failed to upload file. | " . $ex->getMessage(), $ex->getCode());
+        }
+
+        $url = $uploadToDir
+            . (str_ends_with($uploadToDir, DIRECTORY_SEPARATOR) ? "" : DIRECTORY_SEPARATOR)
+            . $newName;
+
+        $attachment = new Attachment([
+            'chat_message_id' => $message_id,
+                // TODO: this may fail if file->move() returns an array, which I guess it's allowed to do?
+            'file_url' => $url,
+        ]);
+        if (!$attachment->save()) {
+            throw new ChatException("Failed to add attachment to the message.", 500);
+        }
+
+        return response()->json([ 'url' => $url ]);
+    }
+
+    public function delete(ChatRequest $request, PushNotiService $pushNoti, $chat_id, $message_id)
+    {
+        $chat = $request->getParticipatingChatOrFail($chat_id);
+        $message = $request->getOwnedMessageOrFail($message_id, $chat_id);
+
+        if (!$message->delete()) { //soft-delete
+            throw new ChatException('Failed to delete message.', 500);
+        }
+
+        $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
+        $chatCaseOrPublic = $chat->chat_type == "public" ? "public" : $chatOrCase;
+        $pushNoti->send(
+            recipients: $chat->chatters,
+            title: "Ortho - " . ucfirst($chatCaseOrPublic) . " Message Deleted",
+            body: "Delete " . ucfirst($chatCaseOrPublic) . " Message",
+            notiType: "delete_{$chatCaseOrPublic}_message",
+            args: [
+                "{$chatOrCase}Id" => $message->chat_id,
+                "{$chatOrCase}_id" => $message->chat_id,
+                'messageId' => $message->id,
+                'message_id' => $message->id,
+            ]
+        );
+
+        //TODO still not sure what's supposed to be returned on deletion but I doubt the FE cares
+        return new ChatMessageResource($message);
+    }
+
+    public function updateFirstCaseMessage(ChatRequest $request, $case_id)
+    {
+        $chat = $request->getOwnedChatOrFail($case_id);
+        if ($chat->chat_type != "case") {
+            throw new ChatException("This feature is only available for case chats.", 409);
+        }
+        $message = $chat->firstMessage;
+        if ($message == null) {
+            throw new ChatException("No messages found in case", 404);
+        }
+        $message->message = trim($request->input('description'));
+        //this is the rare case where you could potentially take ownership of someone else's message.
+        //This should be impossible during normal use of the app though.
+        $message->chatter_id = $request->getChatter()->id;
+
+        $attachmentsToKeep = collect($request->input('attachments'))->pluck('file_url')->values();
+        $attachmentsDeleteQuery = $message->attachments();
+        if (!$attachmentsToKeep->isEmpty()) {
+            $attachmentsDeleteQuery->whereNotIn('file_url', $attachmentsToKeep);
+        }
+
+        DB::beginTransaction();
+        try {
+            $message->saveOrFail();
+            $attachmentsDeleteQuery->delete();
+            DB::commit();
+        } catch (\Exception $ex) {
+            throw new ChatException("Failed to update first message.", 500);
+        }
+
+        return response()->json([ 'success'=>true ]);
+    }
+}

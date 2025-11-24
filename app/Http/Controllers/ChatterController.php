@@ -17,6 +17,7 @@ use App\Models\Chat;
 use App\Models\ChatParticipant;
 use App\Models\Chatter;
 use App\Models\WpUser;
+use App\Services\WpUserRoleService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -28,12 +29,15 @@ class ChatterController extends Controller
      * Old one let this look up any chat user by firebase_token.
      * It was only ever used to get the chat user of the current API user on the MyAccount screen.
      * So just ignore the params, return the logged in user's chatter.
+     *
+     * Unlike on the old server, this will lazy-create the current chat user if it wasn't already created by upsert()
      */
     public function getCurrent()
     {
-        $chatter = Auth::user()?->chatter;
-        if ($chatter === null) {
-            throw new ChatException('Chat user not found.', 404);   //old message was 'user not exists.'
+        try {
+            $chatter = Chatter::firstOrCreateFor(WpUser::current());
+        } catch (\Exception $ex) {
+            throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500);
         }
         return new ChatterResource($chatter);
     }
@@ -42,12 +46,28 @@ class ChatterController extends Controller
      * Port of userController.getUserByEmail()
      *
      * Used to get other users when adding them to chat.
+     *
+     * Unlike on the old server, I believe this needs to create the chatter / chat user if it didn't already exist.
+     * The old 'user' table seems to have been populated by some process that is no longer present in code. This is
+     * used to get users to add to chats that may not have logged in to the app yet.
      */
-    public function getByEmail(ChatterGetByEmailApiRequest $request)
+    public function getByEmail(ChatterGetByEmailApiRequest $request, WpUserRoleService $roleService)
     {
-        $chatter = Chatter::where('email', $request->input('email'))->first();
+        $email = $request->input('email');
+        /*
+        $chatter = Chatter::where('email', $email)->first();
         if ($chatter === null) {
             throw new ChatException('Chat user not found.', 404);   //old message was 'user not exists.'
+        }
+        */
+        $wpUser = WpUser::where('user_email', $email)->inRoles($roleService->getMemberRoleNames())->first();
+        try {
+            $chatter = Chatter::firstOrCreateFor($wpUser);
+        } catch (\Exception $ex) {
+            throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500);
+        }
+        if ($chatter === null) {
+            throw new ChatException('User not found.', 404);   //old message was 'user not exists.'
         }
         return new ChatterResource($chatter);
     }
@@ -78,13 +98,18 @@ class ChatterController extends Controller
             if ($chatter === null) {
                 $chatter = new Chatter();
             } else {
-                if ($chatter->user_id > 0) {
-                    //make sure anonymous users can't impersonate other users who have previously logged in
+                if (!$chatter->isAnonymous()) {
+                    //make sure anonymous users can't impersonate members
                     throw new ChatException("Please log in to use chat.", 409); //TODO test
                 }
             }
             $chatter->name = $name;
             $chatter->email = $email;
+            try {
+                $chatter->saveOrFail();
+            } catch (\Exception $ex) {
+                throw new ChatException('Error saving anonymous chat user. | ' . $ex->getMessage(), 500);
+            }
         }
         //Logged in user
         else {
@@ -92,57 +117,17 @@ class ChatterController extends Controller
             if ($wpUser->user_email != $email) {
                 throw new ChatException("Requested email does not match the logged in user.", 409);
             }
-            //plan A : get the user's logged in chatter that already exists
-            $chatter = Auth::user()->chatter;
-            //plan B: see if we've got a previous anonymous user for the same email
-            if ($chatter === null) {
-                $chatter = Chatter::where('email', $email)->first();
+            try {
+                $chatter = Chatter::firstOrCreateFor($wpUser);
+            } catch (\Exception $ex) {
+                throw new ChatException('Error creating new chat user. | ' . $ex->getMessage(), 500);
             }
-            //plan C: create a new chatter
-            if ($chatter === null) {
-                $chatter = new Chatter();
-            }
-            $chatter->user_id = Auth::user()->id;
-            $chatter->iao_member_id = $wpUser->user_login;
-            $chatter->name = $wpUser->getFullName();
-            $chatter->email = $wpUser->user_email;
         }
         //ok, finally, update the firebase token, the one thing we trust from the frontend
-        $chatter->firebase_token = $firebase_token;
-
-        //wipe out any users that have the same token
-        $othersWithTokenQuery = Chatter::where('firebase_token', $firebase_token);
-        if ($chatter->id > 0) { //no reason to hit the same record twice
-            $othersWithTokenQuery->where('id', '<>', $chatter->id);
-        }
-        $othersWithToken = $othersWithTokenQuery->get();
-
-        $assignToPublicChat = !$chatter->exists;
-
-        DB::beginTransaction();
         try {
-            //set token to null for any other records that have the same token
-            $othersWithToken->each(function (Chatter $other) {
-                $other->firebase_token = null;
-                $other->saveOrFail();
-            });
-            //create or update the requested chatter
-            $chatter->saveOrFail();
-            DB::commit();
+            $chatter->saveFirebaseToken($firebase_token);
         } catch (\Exception $ex) {
-            DB::rollBack();
-            throw new ChatException($ex->getMessage(), 500);
-        }
-
-        //if we created a new chatter, add it to all public chats (should only be 1)
-        if ($assignToPublicChat) {
-            foreach (Chat::where('chat_type', 'public')->get() as $publicChat) {
-                $participant = new ChatParticipant([
-                    'chat_id' => $publicChat->id,
-                    'chatter_id' => $chatter->id,
-                ]);
-                $participant->save();
-            }
+            throw new ChatException('Error assigning token. | ' . $ex->getMessage(), 500);
         }
 
         return new ChatterResource($chatter);
@@ -152,6 +137,9 @@ class ChatterController extends Controller
      * Port of userController.updateUser()
      *
      * Looks like this one's easy! It's by id and it's always used for a logged in user.
+     *
+     * Had to add to this to properly handle firebase tokens. The old way didn't have the protections that upsertUser()
+     * did to make sure no other user had the token.
      */
     public function update($id, Request $request)
     {
@@ -165,8 +153,16 @@ class ChatterController extends Controller
             throw new ChatException("Unauthorized.", 403);
         }
         $chatter->fill($request->input());
-        if (!$chatter->save()) {
-            throw new ChatException("Failed to save chat user.", 500);
+        DB::beginTransaction();
+        try {
+            $chatter->saveOrFail();
+            if ($request->has('firebase_token')) {
+                $chatter->saveFirebaseToken($request->input('firebase_token'));
+            }
+            DB::commit();
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            throw new ChatException('Error updating chat user. | ' . $ex->getMessage(), 500);
         }
         return response()->json([ 'message' => 'User updated successfully.' ]);
     }
