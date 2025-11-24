@@ -10,11 +10,10 @@ namespace App\Http\Controllers;
  */
 
 use App\Exceptions\ChatException;
-use App\Http\Requests\Chat\ChatterGetByEmailApiRequest;
-use App\Http\Requests\Chat\ChatterUpsertApiRequest;
+use App\Http\Requests\Chat\ChatRequest;
+use App\Http\Requests\Chat\ChatterGetByEmailRequest;
+use App\Http\Requests\Chat\ChatterUpsertRequest;
 use App\Http\Resources\Chat\ChatterResource;
-use App\Models\Chat;
-use App\Models\ChatParticipant;
 use App\Models\Chatter;
 use App\Models\WpUser;
 use App\Services\WpUserRoleService;
@@ -37,7 +36,7 @@ class ChatterController extends Controller
         try {
             $chatter = Chatter::firstOrCreateFor(WpUser::current());
         } catch (\Exception $ex) {
-            throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500);
+            throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500, $ex);
         }
         return new ChatterResource($chatter);
     }
@@ -50,8 +49,11 @@ class ChatterController extends Controller
      * Unlike on the old server, I believe this needs to create the chatter / chat user if it didn't already exist.
      * The old 'user' table seems to have been populated by some process that is no longer present in code. This is
      * used to get users to add to chats that may not have logged in to the app yet.
+     *
+     * This is the one and only chat endpoint that doesn't require login. (Theoretically there used to be a way to
+     * upsertUser() without logging in but the feature seems to be incomplete and there's no UI for it.)
      */
-    public function getByEmail(ChatterGetByEmailApiRequest $request, WpUserRoleService $roleService)
+    public function getByEmail(ChatterGetByEmailRequest $request, WpUserRoleService $roles)
     {
         $email = $request->input('email');
         /*
@@ -60,15 +62,25 @@ class ChatterController extends Controller
             throw new ChatException('Chat user not found.', 404);   //old message was 'user not exists.'
         }
         */
-        $wpUser = WpUser::where('user_email', $email)->inRoles($roleService->getMemberRoleNames())->first();
-        try {
-            $chatter = Chatter::firstOrCreateFor($wpUser);
-        } catch (\Exception $ex) {
-            throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500);
-        }
-        if ($chatter === null) {
-            throw new ChatException('User not found.', 404);   //old message was 'user not exists.'
-        }
+        //TODO: DECIDE WHAT WE'RE DOING WITH THIS
+        /*
+        if ($email == Chatter::ANONYMOUS_CHATTER_EMAIL) {
+            $chatter = Chatter::where('email', $email)->whereNull('iao_member_id')->first();
+            if ($chatter == null) {
+                throw new ChatException("Anonymous user not found.", 500);
+            }
+        } else {
+        */
+            $wpUser = WpUser::where('user_email', $email)->inRoles($roles->getAppPermittedRoleNames())->first();
+            try {
+                $chatter = Chatter::firstOrCreateFor($wpUser);
+            } catch (\Exception $ex) {
+                throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500, $ex);
+            }
+            if ($chatter === null) {
+                throw new ChatException('User not found.', 404);   //old message was 'user not exists.'
+            }
+        //}
         return new ChatterResource($chatter);
     }
 
@@ -82,8 +94,12 @@ class ChatterController extends Controller
      *
      * Old server would submit an iao_member_id for logged in users,
      * but it was only used from logged-in users and we can just pull it from wpUser. So now the value is ignored.
+     *
+     * UPDATE: We're going to have to split this in two because we're handling login with middleware.
+     * This is just going to be the logged in part. I don't believe the frontend currently supports using any chat
+     * without logging in.
      */
-    public function upsert(ChatterUpsertApiRequest $request)
+    public function upsert(ChatterUpsertRequest $request)
     {
         $firebase_token = $request->input('firebase_token');
         $name = $request->input('name');
@@ -91,43 +107,21 @@ class ChatterController extends Controller
 
         $wpUser = WpUser::current();
 
-        //Anonymous user
-        if ($wpUser === null) {
-            //see if we have a previous anonymous user with the same email
-            $chatter = Chatter::where('email', $email)->first();
-            if ($chatter === null) {
-                $chatter = new Chatter();
-            } else {
-                if (!$chatter->isAnonymous()) {
-                    //make sure anonymous users can't impersonate members
-                    throw new ChatException("Please log in to use chat.", 409); //TODO test
-                }
-            }
-            $chatter->name = $name;
-            $chatter->email = $email;
-            try {
-                $chatter->saveOrFail();
-            } catch (\Exception $ex) {
-                throw new ChatException('Error saving anonymous chat user. | ' . $ex->getMessage(), 500);
-            }
+        //don't let logged in users create chatters as potentially other users.
+        if ($wpUser->user_email != $email) {
+            throw new ChatException("Requested email does not match the logged in user.", 409);
         }
-        //Logged in user
-        else {
-            //don't let logged in users create chatters as potentially other users.
-            if ($wpUser->user_email != $email) {
-                throw new ChatException("Requested email does not match the logged in user.", 409);
-            }
-            try {
-                $chatter = Chatter::firstOrCreateFor($wpUser);
-            } catch (\Exception $ex) {
-                throw new ChatException('Error creating new chat user. | ' . $ex->getMessage(), 500);
-            }
+        try {
+            $chatter = Chatter::firstOrCreateFor($wpUser);
+        } catch (\Exception $ex) {
+            throw new ChatException('Error creating new chat user. | ' . $ex->getMessage(), 500, $ex);
         }
+
         //ok, finally, update the firebase token, the one thing we trust from the frontend
         try {
             $chatter->saveFirebaseToken($firebase_token);
         } catch (\Exception $ex) {
-            throw new ChatException('Error assigning token. | ' . $ex->getMessage(), 500);
+            throw new ChatException('Error assigning token. | ' . $ex->getMessage(), 500, $ex);
         }
 
         return new ChatterResource($chatter);
@@ -141,7 +135,7 @@ class ChatterController extends Controller
      * Had to add to this to properly handle firebase tokens. The old way didn't have the protections that upsertUser()
      * did to make sure no other user had the token.
      */
-    public function update($id, Request $request)
+    public function update(ChatRequest $request, $id)
     {
         $user = Auth::user();
         $chatter = Chatter::find($id);
@@ -162,7 +156,7 @@ class ChatterController extends Controller
             DB::commit();
         } catch (\Exception $ex) {
             DB::rollBack();
-            throw new ChatException('Error updating chat user. | ' . $ex->getMessage(), 500);
+            throw new ChatException('Error updating chat user. | ' . $ex->getMessage(), 500, $ex);
         }
         return response()->json([ 'message' => 'User updated successfully.' ]);
     }

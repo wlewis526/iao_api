@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 class Chatter extends Model
 {
+    const ANONYMOUS_CHATTER_EMAIL = "anonymous@iaortho.org";
+
     use SoftDeletes;
 
     //for once fillable is actually used as intended!
@@ -67,7 +69,7 @@ class Chatter extends Model
             ->get();
     }
 
-    public static function firstOrNewFor(WpUser $wpUser) : Chatter|null
+    public static function firstOrNewFor(WpUser|null $wpUser) : Chatter|null
     {
         if ($wpUser == null) {
             return null;
@@ -89,9 +91,12 @@ class Chatter extends Model
         return $chatter;
     }
 
-    public static function firstOrCreateFor(WpUser $wpUser) : Chatter|null
+    public static function firstOrCreateFor(WpUser|null $wpUser) : Chatter|null
     {
         $chatter = self::firstOrNewFor($wpUser);
+        if ($chatter == null) {
+            return null;
+        }
         $assignToPublicChat = !$chatter->exists;
 
         $chatter->saveOrFail();

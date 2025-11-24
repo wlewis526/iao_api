@@ -6,7 +6,7 @@ use App\Models\Chat;
 
 class AttachmentCreateRequest extends ChatRequest
 {
-    public function rules(): array
+    public function additionalRules(): array
     {
         return [
             //'file' => 'required|array',

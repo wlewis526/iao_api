@@ -25,53 +25,6 @@ Route::prefix('v1')->group(function() {
     Route::match($httpMethods, 'readCurrIJO',   [ JournalController::class, 'readCurrIJO' ]);
 
 
-    /* ----------- CHAT STUFF - For now, does not require LoggedInMiddleware --------------- */
-    
-    Route::prefix('user')->group(function() {
-            //yes these are supposed to be POST
-        Route::post('getUser', [ ChatterController::class, 'getCurrent' ]);
-        Route::post('user/getUserByEmail', [ ChatterController::class, 'getByEmail' ]);
-        Route::post('upsertUser', [ ChatterController::class, 'upsert' ]);
-        Route::put('{id}', [ ChatterController::class, 'update' ]);
-    });
-
-    Route::prefix('chat')->group(function() {
-        Route::get('user/{user_id}', [ ChatController::class, 'getPersonalTypes' ]);
-            //yes this is supposed to be a POST
-        Route::post('getChatsByType', [ ChatController::class, 'getByType' ]);
-        Route::post('/', [ ChatController::class, 'create' ]);
-        Route::post('add-member', [ ChatController::class, 'addChatter' ]);
-        Route::post('add-members', [ ChatController::class, 'setChattersByEmail' ]);
-            //yes chat is doubled up here, /chat/chat/{id}
-        Route::delete('chat/{id}', [ ChatController::class, 'delete' ]);
-
-            //yes chat is doubled up here, /chat/chat/{chat_id}/messages
-        Route::get('chat/{chat_id}/messages', [ ChatMessageController::class, 'index' ]);
-        Route::post('chat/{chat_id}/messages', [ ChatMessageController::class, 'create' ]);
-        Route::post('message/{message_id}/attachments', [ ChatMessageController::class, 'uploadAttachment' ]);
-        Route::delete('chat/{chat_id}/messages/{message_id}', [ ChatMessageController::class, 'delete' ]);
-    });
-
-    //things that aren't duplicated for the frontend's benefit are marked with a *
-    Route::prefix('case')->group(function() {
-        Route::get('user/{user_id}', [ ChatController::class, 'getCases' ]); // *not dupe
-        Route::post('/', [ ChatController::class, 'createCase' ]); // *not dupe
-        Route::post('add-member', [ ChatController::class, 'addChatter' ]);
-        Route::post('add-members', [ ChatController::class, 'setChattersByEmail' ]);
-            //yes case is doubled up here, /case/case/{id}
-        Route::delete('case/{id}', [ ChatController::class, 'delete' ]);
-
-            //yes case is doubled up here, /case/case/{chat_id}/messages
-        Route::get('case/{chat_id}/messages', [ ChatMessageController::class, 'index' ]);
-        Route::post('case/{chat_id}/messages', [ ChatMessageController::class, 'create' ]);
-        Route::post('message/{message_id}/attachments', [ ChatMessageController::class, 'uploadAttachment' ]);
-        Route::delete('case/{chat_id}/messages/{message_id}', [ ChatMessageController::class, 'delete' ]);
-
-        Route::put('{case_id}/first-message', [ ChatMessageController::class, 'updateFirstCaseMessage' ]); // *not dupe
-    });
-    /* ------------------------- END CHAT STUFF -------------------------------------------- */
-
-
     Route::group(['middleware' => [ LoggedInMiddleware::class ]], function () use ($httpMethods) {
 
         Route::match($httpMethods, 'logout', [ IaoLoginController::class, 'logout' ]);
@@ -89,4 +42,54 @@ Route::prefix('v1')->group(function() {
         Route::match($httpMethods, 'readJournalRange',    [ JournalController::class, 'readJournalRange' ]);
         Route::match($httpMethods, 'searchJournalRange',  [ JournalController::class, 'searchJournalRange' ]);
     });
+});
+
+Route::prefix('chatsrv')->group(function() {
+
+    Route::group(['middleware' => [ LoggedInMiddleware::class ]], function () {
+
+        Route::prefix('user')->group(function () {
+                //yes these are supposed to be POST
+            Route::post('getUser', [ChatterController::class, 'getCurrent']);
+            Route::post('getUserByEmail', [ChatterController::class, 'getByEmail']);
+            Route::post('upsertUser', [ChatterController::class, 'upsert']);
+            Route::put('{id}', [ChatterController::class, 'update']);
+        });
+
+        Route::prefix('chat')->group(function () {
+            Route::get('user/{user_id}', [ChatController::class, 'getPersonalTypes']);
+                //yes this is supposed to be a POST
+            Route::post('getChatsByType', [ChatController::class, 'getByType']);
+            Route::post('/', [ChatController::class, 'create']);
+            Route::post('add-member', [ChatController::class, 'addChatter']);
+            Route::post('add-members', [ChatController::class, 'setChattersByEmail']);
+                //yes chat is doubled up here, /chat/chat/{id}
+            Route::delete('chat/{id}', [ChatController::class, 'delete']);
+
+                //yes chat is doubled up here, /chat/chat/{chat_id}/messages
+            Route::get('chat/{chat_id}/messages', [ChatMessageController::class, 'index']);
+            Route::post('chat/{chat_id}/messages', [ChatMessageController::class, 'create']);
+            Route::post('message/{message_id}/attachments', [ChatMessageController::class, 'uploadAttachment']);
+            Route::delete('chat/{chat_id}/messages/{message_id}', [ChatMessageController::class, 'delete']);
+        });
+
+            //things that aren't duplicated for the frontend's benefit are marked with a *
+        Route::prefix('case')->group(function () {
+            Route::get('user/{user_id}', [ChatController::class, 'getCases']); // *not dupe
+            Route::post('/', [ChatController::class, 'createCase']); // *not dupe
+            Route::post('add-member', [ChatController::class, 'addChatter']);
+            Route::post('add-members', [ChatController::class, 'setChattersByEmail']);
+                //yes case is doubled up here, /case/case/{id}
+            Route::delete('case/{id}', [ChatController::class, 'delete']);
+
+                //yes case is doubled up here, /case/case/{chat_id}/messages
+            Route::get('case/{chat_id}/messages', [ChatMessageController::class, 'index']);
+            Route::post('case/{chat_id}/messages', [ChatMessageController::class, 'create']);
+            Route::post('message/{message_id}/attachments', [ChatMessageController::class, 'uploadAttachment']);
+            Route::delete('case/{chat_id}/messages/{message_id}', [ChatMessageController::class, 'delete']);
+
+            Route::put('{case_id}/first-message', [ChatMessageController::class, 'updateFirstCaseMessage']); // *not dupe
+        });
+    });
+
 });

@@ -66,7 +66,7 @@ class ChatController extends Controller
                 owner_chatter_id: $request->getChatter()->id,
             );
         } catch (\Exception $ex) {
-            throw new ChatException($ex->getMessage(), $ex->getCode());
+            throw new ChatException($ex->getMessage(), $ex->getCode(), $ex);
         }
 
         return new ChatResource($chat); //TODO: This does not exactly match output of old server but I think it's close enough
@@ -81,7 +81,7 @@ class ChatController extends Controller
                 owner_chatter_id: $request->getChatter()->id,
             );
         } catch (\Exception $ex) {
-            throw new ChatException($ex->getMessage(), $ex->getCode());
+            throw new ChatException($ex->getMessage(), $ex->getCode(), $ex);
         }
 
         return new ChatResource($chat); //TODO: This does not exactly match output of old server but I think it's close enough
@@ -133,7 +133,7 @@ class ChatController extends Controller
         try {
             ChatParticipant::assignIfNotAlready(chat_id: $chat->id, chatter_id: $chatter_id);
         } catch (\Exception $ex) {
-            throw new ChatException("Failed to add member to chat. | " . $ex->getMessage(), 500);
+            throw new ChatException("Failed to add member to chat. | " . $ex->getMessage(), 500, $ex);
         }
 
         $recipients = Chatter::where('id', $chatter_id)->get(); //yes we do want 1 result wrapped in a collection here
@@ -168,7 +168,7 @@ class ChatController extends Controller
         $userEmails = collect($request->input('users'))->pluck('email')->map(function ($email) {
                 return strtolower(trim($email));
             })->values();
-        $wpUsers = WpUser::whereIn('user_email', $userEmails)->inRoles($roles->getMemberRoleNames())->get();
+        $wpUsers = WpUser::whereIn('user_email', $userEmails)->inRoles($roles->getAppPermittedRoleNames())->get();
 
         $chattersAdded = collect();
         try {
@@ -180,7 +180,7 @@ class ChatController extends Controller
                 }
             }
         } catch (\Exception $ex) {
-            throw new ChatException("Failed to add at least one member to chat. | " . $ex->getMessage(), 500);
+            throw new ChatException("Failed to add at least one member to chat. | " . $ex->getMessage(), 500, $ex);
         }
 
         $participantsToRemoveQuery = ChatParticipant::with('chatter')

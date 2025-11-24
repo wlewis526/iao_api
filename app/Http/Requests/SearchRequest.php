@@ -8,7 +8,7 @@ class SearchRequest extends ApiRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+    public function additionalRules(): array
     {
         return [
             'PAGE' => 'integer|min:0'

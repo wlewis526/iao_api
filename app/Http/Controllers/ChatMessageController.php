@@ -76,14 +76,10 @@ class ChatMessageController extends Controller
 
         // All my homies hate file uploading.
         // There is between a zero and negative infinity percent chance this will work on the first try.
-        try {
-            $file = $request->file('file');
-            $newName = "" . time() . "_" . rand(1000000, 9999999) . "." . $file->getClientOriginalExtension();
-            $uploadToDir = public_path('uploads');
-            $file->move($uploadToDir, $newName);
-        } catch (\Exception $ex) {
-            throw new ChatException("Failed to upload file. | " . $ex->getMessage(), $ex->getCode());
-        }
+        $file = $request->file('file');
+        $newName = "" . time() . "_" . rand(1000000, 9999999) . "." . $file->getClientOriginalExtension();
+        $uploadToDir = public_path('uploads');
+        $file->move($uploadToDir, $newName);
 
         $url = $uploadToDir
             . (str_ends_with($uploadToDir, DIRECTORY_SEPARATOR) ? "" : DIRECTORY_SEPARATOR)
@@ -156,7 +152,8 @@ class ChatMessageController extends Controller
             $attachmentsDeleteQuery->delete();
             DB::commit();
         } catch (\Exception $ex) {
-            throw new ChatException("Failed to update first message.", 500);
+            DB::rollBack();
+            throw new ChatException("Failed to update first message.", 500, $ex);
         }
 
         return response()->json([ 'success'=>true ]);

@@ -5,7 +5,7 @@ use App\Models\Chat;
 
 class ChatCreateRequest extends ChatRequest
 {
-    public function rules() : array
+    public function additionalRules() : array
     {
         return [
             'title' => 'required|string|notEmpty|max:255',

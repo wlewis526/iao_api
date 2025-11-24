@@ -5,7 +5,7 @@ use App\Models\Chat;
 
 class ChatAddChattersByEmailRequest extends ChatRequest
 {
-    public function rules() : array
+    public function additionalRules() : array
     {
         return [
             'chatId' => 'required_if:caseId,null|exists:chats,id',

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class MemberSearchRequest extends SearchRequest
 {
-    public function rules(): array
+    public function additionalRules(): array
     {
         return [
             'DDCtry' => 'string|size:2|exists:countries,alpha2',

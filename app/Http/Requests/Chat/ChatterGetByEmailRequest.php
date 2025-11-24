@@ -1,9 +1,9 @@
 <?php
 namespace App\Http\Requests\Chat;
 
-class ChatterGetByEmailApiRequest extends ChatApiRequest
+class ChatterGetByEmailRequest extends ChatRequest
 {
-    public function rules(): array
+    public function additionalRules(): array
     {
         return [
             'email' => 'required',

@@ -6,7 +6,7 @@ use App\Rules\GuestApiKeyRule;
 
 class FindDentistRequest extends SearchRequest
 {
-    public function rules(): array
+    public function additionalRules(): array
     {
         return [
             self::PARAM_API_KEY => [ 'required', new GuestApiKeyRule ],

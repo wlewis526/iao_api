@@ -12,7 +12,7 @@ class SetProfileRequest extends ApiRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+    public function additionalRules(): array
     {
         return [
             'SAL' => 'string|max:255',

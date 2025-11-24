@@ -2,19 +2,41 @@
 namespace App\Http\Requests\Chat;
 
 use App\Exceptions\ChatException;
+use App\Http\Requests\ApiRequest;
 use App\Models\Chat;
 use App\Models\ChatMessage;
-use App\Models\ChatParticipant;
+use App\Models\Chatter;
+use App\Rules\GuestApiKeyRule;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
-class ChatRequest extends ChatApiRequest
+class ChatRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return $this->getChatter() != null;
     }
 
-    public function getChatter()
+    public function rules(): array
+    {
+        return array_merge([
+            ApiRequest::PARAM_API_KEY => [ 'required', new GuestApiKeyRule ],
+        ], $this->additionalRules());
+    }
+
+    //override me!
+    public function additionalRules(): array
+    {
+        return [];
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+
+    public function getChatter() : Chatter|null
     {
         return Auth::user()?->chatter;
     }

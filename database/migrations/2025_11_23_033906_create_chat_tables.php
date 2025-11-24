@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Chat;
+use App\Models\Chatter;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -15,16 +16,6 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('chats', function (Blueprint $table) {
-            $table->id();
-            $table->string('title')->nullable();
-            $table->enum('chat_type', self::CHAT_TYPES)->nullable();
-            $table->unsignedBigInteger('owner_chatter_id')->nullable();
-            $table->timestamp('created_at')->nullable();
-            $table->softDeletes();
-            $table->foreign('owner_chatter_id')->references('id')->on('chatters');
-        });
-
         Schema::create('chatters', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id')->nullable();
@@ -42,6 +33,16 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
             $table->foreign('user_id')->references('id')->on('users');
+        });
+
+        Schema::create('chats', function (Blueprint $table) {
+            $table->id();
+            $table->string('title')->nullable();
+            $table->enum('chat_type', self::CHAT_TYPES)->nullable();
+            $table->unsignedBigInteger('owner_chatter_id')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->softDeletes();
+            $table->foreign('owner_chatter_id')->references('id')->on('chatters');
         });
 
         Schema::create('chat_messages', function (Blueprint $table) {
@@ -68,6 +69,28 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable();
             $table->softDeletes();
         });
+
+        //seed the one and (if everything works correctly) only public chat
+        $chat = Chat::where('chat_type', 'public')->first();
+        if ($chat == null) {
+            $chat = new Chat();
+            $chat->chat_type = "public";
+            $chat->title = "Anonymous";
+            $chat->saveOrFail();
+        }
+
+        /*  //Hoping we can ditch this feature. Doesn't currently seem to have any frontend.
+            //May have to put this back if FE expects it to be there, will test.
+        //and now the one and (hopefully) only anonymous user
+        $anonEmail = Chatter::ANONYMOUS_CHATTER_EMAIL;
+        $chatter = Chatter::where('email', $anonEmail)->first();
+        if ($chatter == null) {
+            $chatter = new Chatter();   //have to assign this way, these fields are not in fillable
+            $chatter->email = $anonEmail;
+            $chatter->name = 'Anonymous User';
+            $chatter->saveOrFail();
+        }
+        */
     }
 
     /**
@@ -78,7 +101,7 @@ return new class extends Migration
         Schema::dropIfExists('chat_participants');
         Schema::dropIfExists('attachments');
         Schema::dropIfExists('chat_messages');
-        Schema::dropIfExists('chatters');
         Schema::dropIfExists('chats');
+        Schema::dropIfExists('chatters');
     }
 };

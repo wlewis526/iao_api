@@ -5,7 +5,7 @@ use App\Models\Chat;
 
 class ChatByTypeRequest extends ChatRequest
 {
-    public function rules() : array
+    public function additionalRules() : array
     {
         return [
             'type' => 'required|in:' . implode(',', Chat::CHAT_TYPES),

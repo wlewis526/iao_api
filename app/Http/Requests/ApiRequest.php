@@ -28,9 +28,15 @@ class ApiRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return array_merge([
             self::PARAM_API_KEY => [ 'required', new GuestApiKeyRule ],
-        ];
+        ], $this->additionalRules());
+    }
+
+    //override me!
+    public function additionalRules(): array
+    {
+        return [];
     }
 
     public function messages(): array

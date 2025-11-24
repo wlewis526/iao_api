@@ -1,9 +1,9 @@
 <?php
 namespace App\Http\Requests\Chat;
 
-class ChatterUpsertApiRequest extends ChatApiRequest
+class ChatterUpsertRequest extends ChatRequest
 {
-    public function rules(): array
+    public function additionalRules(): array
     {
         return [
             'firebase_token' => 'required',

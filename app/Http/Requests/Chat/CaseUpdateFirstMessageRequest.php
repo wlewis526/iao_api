@@ -9,7 +9,7 @@ use App\Models\Chat;
  */
 class CaseUpdateFirstMessageRequest extends ChatRequest
 {
-    public function rules() : array
+    public function additionalRules() : array
     {
         return [
             'description' => 'required|string|notEmpty|max:255',
