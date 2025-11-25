@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
  */
 
 use App\Exceptions\ChatException;
+use App\Http\Requests\Chat\CaseCreateRequest;
 use App\Http\Requests\Chat\ChatAddChatterRequest;
 use App\Http\Requests\Chat\ChatAddChattersByEmailRequest;
 use App\Http\Requests\Chat\ChatByTypeRequest;
@@ -13,12 +14,13 @@ use App\Http\Requests\Chat\ChatCreateRequest;
 use App\Http\Requests\Chat\ChatRequest;
 use App\Http\Resources\Chat\ChatResource;
 use App\Models\Chat;
+use App\Models\ChatMessage;
 use App\Models\ChatParticipant;
 use App\Models\Chatter;
 use App\Models\WpUser;
 use App\Services\PushNotiService;
 use App\Services\WpUserRoleService;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ChatController extends Controller
 {
@@ -32,6 +34,7 @@ class ChatController extends Controller
     public function getPersonalTypes(ChatRequest $request, $user_id)
     {
         $chats = $request->getChatter()->getChatsByType('private', 'referral', 'group');
+        Log::info(json_encode($chats));
         return ChatResource::collection($chats);
     }
 
@@ -72,7 +75,7 @@ class ChatController extends Controller
         return new ChatResource($chat); //TODO: This does not exactly match output of old server but I think it's close enough
     }
 
-    public function createCase(ChatCreateRequest $request)
+    public function createCase(CaseCreateRequest $request)
     {
         try {
             $chat = Chat::createChat(
@@ -80,11 +83,20 @@ class ChatController extends Controller
                 chat_type: 'case',
                 owner_chatter_id: $request->getChatter()->id,
             );
+
+            //create the first message (intended to be a description of the case)
+            $firstMessage = new ChatMessage();
+            $firstMessage->chat_id = $chat->id;
+            $firstMessage->chatter_id = $chat->owner_chatter_id;
+            $firstMessage->message = trim($request->input("description"));
+            $firstMessage->saveOrFail();
+
         } catch (\Exception $ex) {
             throw new ChatException($ex->getMessage(), $ex->getCode(), $ex);
         }
 
-        return new ChatResource($chat); //TODO: This does not exactly match output of old server but I think it's close enough
+        //TODO: This does not exactly match output of old server but I think it's close enough
+        return new ChatResource($chat);
     }
 
     /*
@@ -131,7 +143,7 @@ class ChatController extends Controller
         $chat = $request->getOwnedChatOrFail();
         $chatter_id = $request->input('userId');
         try {
-            ChatParticipant::assignIfNotAlready(chat_id: $chat->id, chatter_id: $chatter_id);
+            ChatParticipant::assignIfNotPresent(chat_id: $chat->id, chatter_id: $chatter_id);
         } catch (\Exception $ex) {
             throw new ChatException("Failed to add member to chat. | " . $ex->getMessage(), 500, $ex);
         }
@@ -154,7 +166,6 @@ class ChatController extends Controller
         return response()->json(['message' => 'User added to chat.']);
     }
 
-
     /*
      * Port of old server chatController.addMembers()
      *
@@ -175,7 +186,7 @@ class ChatController extends Controller
             foreach ($wpUsers as $wpUser) {
                 $chatter = Chatter::firstOrCreateFor($wpUser);
                 if ($chatter != null) {
-                    ChatParticipant::assignIfNotAlready(chat_id: $chat->id, chatter_id: $chatter->id);
+                    ChatParticipant::assignIfNotPresent(chat_id: $chat->id, chatter_id: $chatter->id);
                     $chattersAdded->push($chatter);
                 }
             }
@@ -220,5 +231,58 @@ class ChatController extends Controller
         );
 
         return response()->json(['message' => 'Chat members updated.']);
+    }
+
+    /*
+     * New endpoint to handle the Leave Chat button
+     */
+    public function removeChatter(ChatRequest $request, PushNotiService $pushNoti, $chat_id, $chatter_id)
+    {
+        if ($chatter_id == $request->getChatter()->id) {
+            $chat = $request->getParticipatingChatOrFail($chat_id);
+            if ($chat->owner_chatter_id == $chatter_id) {
+                throw new ChatException("You cannot remove yourself from a chat you created.", 409);
+            }
+        } else {
+            $chat = $request->getOwnedChatOrFail($chat_id);
+        }
+
+        // This endpoint supports the "leave chat" button.
+        // No one can leave public chat and no one can remove members from a private chat
+        $allowedChatTypes = [ 'group', 'referral', 'case' ];
+        if (!in_array($chat->chat_type, $allowedChatTypes)) {
+            throw new ChatException("Users cannot be individually removed from chats of that type.", 400);
+        }
+
+        $participant = ChatParticipant::with('chatter')
+            ->where('chatter_id', $chatter_id)
+            ->where('chat_id', $chat_id)
+            ->first();
+        if ($participant === null) {
+            //We already know there's nothing to do,
+            // but let's just make sure user exists and throw a potentially helpful error if not.
+            if (Chatter::find($chatter_id) === null) {
+                throw new ChatException("User not found.", 404);
+            }
+        } else {
+            $participant->deleteOrFail();
+
+            $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
+            $pushNoti->send(
+                recipients: collect([ $participant->chatter ]),
+                title: "Ortho - Removed from " . ucfirst($chatOrCase),
+                body: "Removed from {$chatOrCase}",
+                notiType: "delete_{$chatOrCase}",
+                args: [
+                    "{$chatOrCase}Id" => $chat->id,
+                    "{$chatOrCase}_id" => $chat->id,
+                ]
+            );
+        }
+
+        //to be consistent with other endpoints, it counts as success if the user was already not in chat
+        return response()->json([
+                'message' => $participant === null ? 'User was already not in chat.' : 'User removed from chat.'
+            ]);
     }
 }

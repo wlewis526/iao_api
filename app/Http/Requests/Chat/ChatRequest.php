@@ -57,7 +57,8 @@ class ChatRequest extends FormRequest
 
     public function getParticipatingChatOrFail($chat_id = false)
     {
-        $chat = Chat::where('id', $chat_id)->first();
+        $chat_id = $chat_id === false ? $this->getChatOrCaseId() : $chat_id;
+        $chat = Chat::find($chat_id);
         if ($chat == null) {
             throw new ChatException('Chat not found', 404);
         }
@@ -73,7 +74,7 @@ class ChatRequest extends FormRequest
         if ($in_chat_id === false) {
             $message = ChatMessage::find($message_id);
         } else {
-            $message = ChatMessage::where('chat_id', $in_chat_id)->where('message_id', $message_id)->first();
+            $message = ChatMessage::where('chat_id', $in_chat_id)->where('id', $message_id)->first();
         }
         if ($message == null) {
             throw new ChatException("Message not found.", 404);

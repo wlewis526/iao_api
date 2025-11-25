@@ -41,9 +41,15 @@ class ApiRequest extends FormRequest
 
     public function messages(): array
     {
-        return [
+        return array_merge([
             (self::PARAM_API_KEY . ".required") => "API Key is required.",
-        ];
+        ], $this->additionalMessages());
+    }
+
+    //override me!
+    public function additionalMessages() : array
+    {
+        return [];
     }
 
     protected function failedAuthorization()

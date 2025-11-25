@@ -67,7 +67,6 @@ class Chat extends Model
         $chat->chat_type = $chat_type;
         $chat->owner_chatter_id = $owner_chatter_id;
 
-        DB::beginTransaction();
         if (!$chat->save()) {
             throw new \Exception("Failed to create chat.", 500);
         }

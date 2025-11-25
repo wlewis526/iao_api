@@ -24,7 +24,7 @@ class ChatParticipant extends Model
     }
 
     //can't call this firstOrNew() because that's already a thing, we don't like it because it bypasses model events
-    public static function assignIfNotAlready($chat_id, $chatter_id) : ChatParticipant
+    public static function assignIfNotPresent($chat_id, $chatter_id) : ChatParticipant
     {
         $participant = ChatParticipant::where('chatter_id', $chatter_id)
             ->where('chat_id', $chat_id)

@@ -29,7 +29,7 @@ class ContinuingEdRequest extends ApiRequest
         ];
     }
 
-    public function messages(): array
+    public function additionalMessages(): array
     {
         return [
             'DT.required' => 'Date is required.',

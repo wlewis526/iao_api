@@ -43,7 +43,7 @@ class SetProfileRequest extends ApiRequest
         ];
     }
 
-    public function messages(): array
+    public function additionalMessages(): array
     {
         //only doing the ones users are likely to see here
         return [

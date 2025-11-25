@@ -19,7 +19,7 @@ class FindDentistRequest extends SearchRequest
         ];
     }
 
-    public function messages(): array
+    public function additionalMessages(): array
     {
         $boundsMsg = "Must submit bounds as either radius of a circle in miles (RAD), " .
             "or a maximum north-south and east-west distance in miles (RangeNS and RangeEW).";

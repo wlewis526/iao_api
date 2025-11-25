@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class Chatter extends Model
 {
@@ -61,9 +62,12 @@ class Chatter extends Model
     public function getChatsByType(string... $chatTypes)
     {
         if (is_array($chatTypes[0])) {
-            $types = $chatTypes[0];
+            $chatTypes = $chatTypes[0];
         }
-        return $this->chats()->whereIn('chat_type', $this->chatTypes)
+        if (empty($chatTypes)) {
+            return collect();
+        }
+        return $this->chats()->whereIn('chat_type', $chatTypes)
             ->with(['owner', 'chatters', 'lastMessage'])
             ->withCount('messages')
             ->get();

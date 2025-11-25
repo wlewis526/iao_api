@@ -7,11 +7,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class AttachmentResource extends JsonResource
 {
-    /*
-     * TODO: Hoping we can skip message_type message_id and as none of them appear to be used
-     */
+    public static $wrap = null;
+
     public function toArray(Request $request): array
     {
+        /*
+         * TODO: Hoping we can skip message_type message_id and as none of them appear to be used
+         */
         return [
             'id' => $this->id,
             'file_url' => $this->file_url,

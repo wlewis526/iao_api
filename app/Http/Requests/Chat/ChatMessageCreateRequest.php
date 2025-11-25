@@ -9,7 +9,7 @@ class ChatMessageCreateRequest extends ChatRequest
     public function additionalRules() : array
     {
         return [
-            'message' => 'required|string|notEmpty|max:255',
+            'message' => 'required|string|min:1|max:255',
         ];
     }
 }

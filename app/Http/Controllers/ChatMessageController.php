@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ChatException;
 use App\Http\Requests\Chat\AttachmentCreateRequest;
+use App\Http\Requests\Chat\CaseUpdateFirstMessageRequest;
 use App\Http\Requests\Chat\ChatMessageCreateRequest;
 use App\Http\Requests\Chat\ChatRequest;
 use App\Http\Resources\Chat\ChatMessageResource;
@@ -102,6 +103,10 @@ class ChatMessageController extends Controller
         $chat = $request->getParticipatingChatOrFail($chat_id);
         $message = $request->getOwnedMessageOrFail($message_id, $chat_id);
 
+        if ($chat->chat_type == "case" && $message->id == $chat->firstMessage->id) {
+            throw new ChatException("Deleting the case description is not allowed.", 400);
+        }
+
         if (!$message->delete()) { //soft-delete
             throw new ChatException('Failed to delete message.', 500);
         }
@@ -125,7 +130,7 @@ class ChatMessageController extends Controller
         return new ChatMessageResource($message);
     }
 
-    public function updateFirstCaseMessage(ChatRequest $request, $case_id)
+    public function updateFirstCaseMessage(CaseUpdateFirstMessageRequest $request, $case_id)
     {
         $chat = $request->getOwnedChatOrFail($case_id);
         if ($chat->chat_type != "case") {

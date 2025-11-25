@@ -12,9 +12,9 @@ class CaseUpdateFirstMessageRequest extends ChatRequest
     public function additionalRules() : array
     {
         return [
-            'description' => 'required|string|notEmpty|max:255',
+            'description' => 'required|string|min:1|max:255',
             'attachments' => 'sometimes|array',
-            'attachments.*.file_url' => 'required|string|notEmpty',
+            'attachments.*.file_url' => 'required|string',
         ];
     }
 }

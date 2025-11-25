@@ -6,5 +6,5 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class ChatterResource extends JsonResource
 {
-    //coqui
+    public static $wrap = null;
 }

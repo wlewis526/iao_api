@@ -17,7 +17,6 @@ use App\Http\Resources\Chat\ChatterResource;
 use App\Models\Chatter;
 use App\Models\WpUser;
 use App\Services\WpUserRoleService;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 

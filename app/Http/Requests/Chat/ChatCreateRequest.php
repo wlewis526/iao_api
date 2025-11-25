@@ -8,7 +8,7 @@ class ChatCreateRequest extends ChatRequest
     public function additionalRules() : array
     {
         return [
-            'title' => 'required|string|notEmpty|max:255',
+            'title' => 'required|string|min:1|max:255',
             'type' => 'required|in:' . implode(',', Chat::CHAT_TYPES),
         ];
     }
