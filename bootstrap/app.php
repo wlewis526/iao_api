@@ -1,17 +1,13 @@
 <?php
 
 use App\Exceptions\ApiException;
-use App\Exceptions\ChatException;
 use App\Helpers\ApiResponse;
 use App\Helpers\ApiResponseMetaDebug;
 use App\Helpers\VanillaExceptionResponse;
-use App\Http\Requests\Chat\ChatRequest;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -62,7 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function(\Error $ex, Request $request) {
             /*
             if (VanillaExceptionResponse::isVanilla($request)) {
-                Log::info("returning VanillaExceptionResponse from Error");
+                Log::info("cd returning VanillaExceptionResponse from Error");
                 return new VanillaExceptionResponse($ex);
             }
             return new ApiResponse(
