@@ -8,7 +8,6 @@ use App\Http\Controllers\IaoLoginController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\TestController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Middleware\LoggedInMiddleware;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +64,7 @@ Route::prefix('chatsrv')->group(function() {
             Route::post('add-members', [ChatController::class, 'setChattersByEmail']);
                 //yes chat is doubled up here, /chat/chat/{id}
             Route::delete('chat/{id}', [ChatController::class, 'delete']);
+            Route::delete('{chat_id}/user/{chatter_id}', [ChatController::class, 'removeChatter']);
 
                 //yes chat is doubled up here, /chat/chat/{chat_id}/messages
             Route::get('chat/{chat_id}/messages', [ChatMessageController::class, 'index']);
@@ -87,6 +87,7 @@ Route::prefix('chatsrv')->group(function() {
             Route::post('case/{chat_id}/messages', [ChatMessageController::class, 'create']);
             Route::post('message/{message_id}/attachments', [ChatMessageController::class, 'uploadAttachment']);
             Route::delete('case/{chat_id}/messages/{message_id}', [ChatMessageController::class, 'delete']);
+            //There's no separate case route for removing a chatter, use chat/{chat_id}/user/{chatter_id}
 
             Route::put('{case_id}/first-message', [ChatMessageController::class, 'updateFirstCaseMessage']); // *not dupe
         });
