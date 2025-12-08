@@ -59,7 +59,7 @@ Route::prefix('chatsrv')->group(function() {
         });
 
         Route::prefix('chat')->group(function () {
-            Route::get('user/{user_id}', [ChatController::class, 'getPersonalTypes']);
+            Route::get('user/{user_id}', [ChatController::class, 'getChats']);
                 //yes this is supposed to be a POST
             Route::post('getChatsByType', [ChatController::class, 'getByType']);
             Route::post('/', [ChatController::class, 'create']);

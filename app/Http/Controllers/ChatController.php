@@ -31,10 +31,9 @@ class ChatController extends Controller
      *
      * This is the one that has a CSV in order of member_ids and member_emails in the return value.
      */
-    public function getPersonalTypes(ChatRequest $request, $user_id)
+    public function getChats(ChatRequest $request, $user_id)
     {
-        $chats = $request->getChatter()->getChatsByType('private', 'referral', 'group');
-        Log::info(json_encode($chats));
+        $chats = $request->getChatter()->getChatsByType('private', 'referral', 'group', 'public');
         return ChatResource::collection($chats);
     }
 
