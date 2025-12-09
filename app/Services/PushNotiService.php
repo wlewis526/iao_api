@@ -31,10 +31,12 @@ class PushNotiService
     public function send($recipients, $title, $body, $notiType, array $args) : object
     {
 
+        /*
         Log::info("Should be sending push notification! TYPE: {$notiType}");
         Log::info("'{$title}' - '{$body}'");
         Log::info(json_encode($args));
         Log::info(json_encode($recipients));
+        */
 
         $tokens = $this->sanitizeRecipients($recipients);
         $nonEmptyTokens = $tokens->filter()->values();
@@ -100,7 +102,7 @@ class PushNotiService
                 $counts->exception++;
             }
         }
-        Log::info("PushNotiService send() results : " . json_encode($counts));
+        //Log::info("PushNotiService send() results : " . json_encode($counts));
         return $counts;
     }
 }

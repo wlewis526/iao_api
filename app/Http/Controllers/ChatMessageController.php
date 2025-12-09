@@ -15,6 +15,7 @@ use App\Models\Attachment;
 use App\Models\ChatMessage;
 use App\Services\PushNotiService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ChatMessageController extends Controller
 {
@@ -75,16 +76,24 @@ class ChatMessageController extends Controller
             //not used, just checking that user is still in the chat
         $chat = $request->getParticipatingChatOrFail($message->chat_id);
 
-        // All my homies hate file uploading.
-        // There is between a zero and negative infinity percent chance this will work on the first try.
         $file = $request->file('file');
+
+        /*
+        Log::info("here's the file data we supposedly uploaded (type = " . gettype($file) . ")");
+        Log::info(json_encode($file));
+        if (!is_array($file && !is_null($file))) {
+            Log::info("class: " . get_class($file));
+        }
+        */
+
         $newName = "" . time() . "_" . rand(1000000, 9999999) . "." . $file->getClientOriginalExtension();
         $uploadToDir = public_path('uploads');
+        //Log::info("uploadToDir = {$uploadToDir}");
         $file->move($uploadToDir, $newName);
 
-        $url = $uploadToDir
-            . (str_ends_with($uploadToDir, DIRECTORY_SEPARATOR) ? "" : DIRECTORY_SEPARATOR)
-            . $newName;
+        $url = url("uploads/{$newName}");
+
+        Log::info("url = {$url}");
 
         $attachment = new Attachment([
             'chat_message_id' => $message_id,
