@@ -9,7 +9,9 @@ class ChatCreateRequest extends ChatRequest
     {
         return [
             'title' => 'required|string|min:1|max:255',
-            'type' => 'required|in:' . implode(',', Chat::CHAT_TYPES),
+            'type' => 'required|in:' . implode(',', array_filter(Chat::CHAT_TYPES, function($value) {
+                    return $value !== 'public';
+                })),
         ];
     }
 }
