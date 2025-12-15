@@ -44,6 +44,7 @@ class MemberResource extends ApiResource
             'State'     => $visible ? $this->getMeta('filter_state', '') : '',
             'Ctry'      => $visible ? $this->getMeta('filter_country', '') : '',
             'Section'   => $visible ? $this->getMeta('section', '') : '',
+            'Zip'       => $visible ? $this->getMeta('postal_code', '') : '',
             'Phone'     => $visible ? $this->getMeta('phone_number', '') : '',
             'Addr'      => $visible ? $this->getFullAddress() : '',
             'Fax'       => $visible ? $this->getMeta('fax', '') : '',
