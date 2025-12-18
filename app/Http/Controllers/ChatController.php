@@ -106,7 +106,7 @@ class ChatController extends Controller
     public function delete(ChatRequest $request, PushNotiService $pushNoti, $id)
     {
         $chat = $request->getOwnedChatOrFail($id);
-        $chatters = $chat->chatters;
+        $chatters = $chat->chatters()->validPushRecipient()->get();
 
         //soft-delete
         if (!$chat->delete()) {
@@ -147,7 +147,8 @@ class ChatController extends Controller
             throw new ChatException("Failed to add member to chat. | " . $ex->getMessage(), 500, $ex);
         }
 
-        $recipients = Chatter::where('id', $chatter_id)->get(); //yes we do want 1 result wrapped in a collection here
+        //yes we do want 1 result wrapped in a collection here
+        $recipients = Chatter::where('id', $chatter_id)->validPushRecipient()->get();
 
         //Old server didn't send notifications for this. Probably an oversight, because it did for bulk adds.
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
@@ -171,14 +172,14 @@ class ChatController extends Controller
      * This removes a lot of data from the response that would be annoying to calculate and wasn't in use.
      */
     public function setChattersByEmail(
-        ChatAddChattersByEmailRequest $request, WpUserRoleService $roles, PushNotiService $pushNoti)
+        ChatAddChattersByEmailRequest $request, PushNotiService $pushNoti)
     {
         $chat = $request->getOwnedChatOrFail();
 
         $userEmails = collect($request->input('users'))->pluck('email')->map(function ($email) {
                 return strtolower(trim($email));
             })->values();
-        $wpUsers = WpUser::whereIn('user_email', $userEmails)->inRoles($roles->getAppPermittedRoleNames())->get();
+        $wpUsers = WpUser::whereIn('user_email', $userEmails)->chatAllowed()->get();
 
         $chattersAdded = collect();
         try {
@@ -207,8 +208,11 @@ class ChatController extends Controller
         }
 
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
+        $recipientsAdded = $chattersAdded->filter(function($chatter) {
+            return $chatter->isValidPushRecipient();
+        })->values();
         $pushNoti->send(
-            recipients: $chattersAdded,
+            recipients: $recipientsAdded,
             title: "Ortho - New " . ucfirst($chatOrCase),
             body: "Added to {$chatOrCase}",
             notiType: "new_{$chatOrCase}",
@@ -218,8 +222,11 @@ class ChatController extends Controller
             ]
         );
 
+        $recipientsRemoved = $participantsToRemove->pluck('chatter')->filter(function($chatter) {
+            return $chatter->isValidPushRecipient();
+        })->values();
         $pushNoti->send(
-            recipients: $participantsToRemove->pluck('chatter')->values(),
+            recipients: $recipientsRemoved,
             title: "Ortho - Removed from " . ucfirst($chatOrCase),
             body: "Removed from {$chatOrCase}",
             notiType: "delete_{$chatOrCase}",
@@ -266,17 +273,19 @@ class ChatController extends Controller
         } else {
             $participant->deleteOrFail();
 
-            $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
-            $pushNoti->send(
-                recipients: collect([ $participant->chatter ]),
-                title: "Ortho - Removed from " . ucfirst($chatOrCase),
-                body: "Removed from {$chatOrCase}",
-                notiType: "delete_{$chatOrCase}",
-                args: [
-                    "{$chatOrCase}Id" => $chat->id,
-                    "{$chatOrCase}_id" => $chat->id,
-                ]
-            );
+            if ($participant->chatter->isValidPushRecipient()) {
+                $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
+                $pushNoti->send(
+                    recipients: collect([$participant->chatter]),
+                    title: "Ortho - Removed from " . ucfirst($chatOrCase),
+                    body: "Removed from {$chatOrCase}",
+                    notiType: "delete_{$chatOrCase}",
+                    args: [
+                        "{$chatOrCase}Id" => $chat->id,
+                        "{$chatOrCase}_id" => $chat->id,
+                    ]
+                );
+            }
         }
 
         //to be consistent with other endpoints, it counts as success if the user was already not in chat

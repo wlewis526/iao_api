@@ -61,7 +61,7 @@ class ChatterController extends Controller
             throw new ChatException('Chat user not found.', 404);   //old message was 'user not exists.'
         }
         */
-        //TODO: DECIDE WHAT WE'RE DOING WITH THIS
+        //TODO: DECIDE WHAT WE'RE DOING WITH THIS - I think nothing. This seems to be an abandoned FE feature.
         /*
         if ($email == Chatter::ANONYMOUS_CHATTER_EMAIL) {
             $chatter = Chatter::where('email', $email)->whereNull('iao_member_id')->first();
@@ -70,7 +70,7 @@ class ChatterController extends Controller
             }
         } else {
         */
-            $wpUser = WpUser::where('user_email', $email)->inRoles($roles->getAppPermittedRoleNames())->first();
+            $wpUser = WpUser::where('user_email', $email)->chatAllowed()->first();
             try {
                 $chatter = Chatter::firstOrCreateFor($wpUser);
             } catch (\Exception $ex) {

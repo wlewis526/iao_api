@@ -17,48 +17,29 @@ class MemberController extends Controller
         $limit = $request->resultsPerPage();
         $offset = $request->get('PAGE', 0) * $limit;
 
-        //We're getting all APP PERMITTED role names here, not just members. Administrators, Member - Board Eligible's,
-        //and Non-Member Staff Advisors will be returned with Visible = 0 and a lot of their info blanked out
-        $memberRoles = $roleService->getAppPermittedRoleNames();
-        if ($memberRoles->count() < 1) {
-            return new ApiResponse(new ApiResponseMeta(-99, "No member roles found in database."));
-        }
+        $query = WpUser::with('wpMetas', function($withMetasQuery) {
+                return $withMetasQuery->whereIn('meta_key', MemberResource::getRequiredUserMetas());
+            })
+            ->orderBy('id', 'DESC')
+            ->limit($limit)
+            ->offset($offset);
 
-        //presumably this is a human-friendly role name.
         $filterType = $request->get('DDType', '');
-        if (!empty($filterType)) {
+        if (empty($filterType)) {
+            $query->chatAllowed();  //in appPermittedRoleNames OR mobile_visible OR mobile_login_enabled
+        } else {
+            $memberRoles = $roleService->getAppPermittedRoleNames();
+            if ($memberRoles->count() < 1) {
+                return new ApiResponse(new ApiResponseMeta(-99, "No member roles found in database."));
+            }
             $memberRoles = $memberRoles->filter(function ($memberRole) use ($filterType) {
                 return $memberRole == $filterType;
             });
             if ($memberRoles->count() < 1) {
                 return new ApiResponse(new ApiResponseMeta(-100, "Role `{$filterType}` not found."));
             }
+            $query->inRoles($memberRoles);
         }
-
-        /*
-        $memberInternalRoles = $memberRoles->keys();
-        $query = WpUser::whereHas('wpMetas', function ($roleQuery) use ($memberInternalRoles) {
-                $roleQuery->where('meta_key', 'wp_capabilities')->where(function($roleOrQuery) use ($memberInternalRoles) {
-                    $first = true;
-                    foreach ($memberInternalRoles as $memberRole) {
-                        if ($first) {
-                            $roleOrQuery->where('meta_value', 'like', "%{$memberRole}%");
-                            $first = false;
-                        } else {
-                            $roleOrQuery->orWhere('meta_value', 'like', "%{$memberRole}%");
-                        }
-                    }
-                });
-            })
-        */
-        $query = WpUser::inRoles($memberRoles)
-            //limit the metas returned to hopefully make this request less expensive
-            ->with('wpMetas', function($withMetasQuery) {
-                return $withMetasQuery->whereIn('meta_key', MemberResource::getRequiredUserMetas());
-            })
-            ->orderBy('id', 'DESC')
-            ->limit($limit)
-            ->offset($offset);
 
         $filterName = $request->get('DDName', '');
         if (!empty($filterName)) {
@@ -177,7 +158,8 @@ class MemberController extends Controller
         $withMetas[] = "office_lng";
 
         $query = WpUser::whereIn('ID', $inRange->pluck('user_id')->values())
-            ->inRoles($memberRoles)
+            ->inRoles($memberRoles)     //for "dentists" we have to check both member roles and mobile_visible,
+            ->mobileVisible()           //so that we can have visible members who are not dentists
             ->with('wpMetas', function($withMetasQuery) use ($withMetas) {
                 return $withMetasQuery->whereIn('meta_key', $withMetas);
             })

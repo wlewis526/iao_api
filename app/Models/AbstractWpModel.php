@@ -29,6 +29,25 @@ abstract class AbstractWpModel extends Model
         return $meta ? $meta->meta_value : $default;
     }
 
+    public function getBoolMeta($key, bool $default = false) : bool
+    {
+        $meta = $this->wpMetas->firstWhere('meta_key', $key);
+        if ($meta == null) {
+            return $default;
+        }
+        $value = trim(strtolower($meta->meta_value));
+        if (empty($value)) {
+            return false;
+        }
+        if (is_numeric($meta->meta_value)) {
+            return intval($meta->meta_value) != 0;
+        }
+        if ($value == 'false' || $value == 'no') {
+            return false;
+        }
+        return true;
+    }
+
     public function setMeta($key, $value) : WpUserMeta
     {
         if (!$this->exists()) {
