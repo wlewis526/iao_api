@@ -146,7 +146,7 @@ class LoginService
         */
         $larUser = $this->getLaravelUser();
         $wpUser = WpUser::find($larUser?->wp_user_id);
-        if ($wpUser->getBoolMeta('mobile_login_allowed')) {
+        if ($wpUser?->getBoolMeta('mobile_login_allowed')) {
             return true;
         }
         return $this->fail(ApiResponse::RESULT_UNAUTHORIZED,
