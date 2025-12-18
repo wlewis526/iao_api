@@ -146,11 +146,11 @@ class LoginService
         */
         $larUser = $this->getLaravelUser();
         $wpUser = WpUser::find($larUser?->wp_user_id);
-        if ($wpUser->getBoolMeta('mobile_login_enabled')) {
+        if ($wpUser->getBoolMeta('mobile_login_allowed')) {
             return true;
         }
         return $this->fail(ApiResponse::RESULT_UNAUTHORIZED,
-            "User '{$larUser?->wp_user_id}' is not flagged with meta mobile_login_enabled.");
+            "User '{$larUser?->wp_user_id}' is not flagged with meta mobile_login_allowed.");
     }
 
     public function checkPassword($failureCode = -97) : bool

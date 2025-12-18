@@ -14,7 +14,7 @@ class MemberResource extends ApiResource
         return [
             'prefix', 'first_name', 'middle_name', 'last_name', 'suffix', 'degrees', 'wp_capabilities', 'company',
             'street_address', 'address_two', 'filter_city', 'filter_state', 'filter_country', 'postal_code',
-            'phone_number', 'fax', 'paidthru', 'section', 'mobile_visible', 'mobile_login_enabled',
+            'phone_number', 'fax', 'paidthru', 'section', 'mobile_visible', 'mobile_login_allowed',
         ];
     }
 

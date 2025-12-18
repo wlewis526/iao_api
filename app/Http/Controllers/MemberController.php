@@ -26,7 +26,7 @@ class MemberController extends Controller
 
         $filterType = $request->get('DDType', '');
         if (empty($filterType)) {
-            $query->chatAllowed();  //in appPermittedRoleNames OR mobile_visible OR mobile_login_enabled
+            $query->chatAllowed();  //in appPermittedRoleNames OR mobile_visible OR mobile_login_allowed
         } else {
             $memberRoles = $roleService->getAppPermittedRoleNames();
             if ($memberRoles->count() < 1) {

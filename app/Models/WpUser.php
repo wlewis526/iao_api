@@ -213,7 +213,7 @@ class WpUser extends AbstractWpModel
     public function scopeMobileLoginEnabled($query)
     {
         return $query->whereHas('wpMetas', function($metaQuery) {
-            return $metaQuery->where('meta_key', 'mobile_login_enabled')
+            return $metaQuery->where('meta_key', 'mobile_login_allowed')
                 ->where('meta_value', 1);
         });
     }
@@ -225,14 +225,14 @@ class WpUser extends AbstractWpModel
 
     public function isValidPushRecipient()
     {
-        return $this->getBoolMeta('mobile_login_enabled');
+        return $this->getBoolMeta('mobile_login_allowed');
     }
 
     /*
      * Users can be listed for adding to chat, or returned by member directory, if any of the following are true:
      *  - They are in an app permitted role
      *  - They are flagged mobile_visible
-     *  - They are flagged mobile_login_enabled
+     *  - They are flagged mobile_login_allowed
      *
      * Users with mobile_visible = false are checked for in MemberResource. They get returned with a lot of their data
      * blanked out and won't be displayed in lists by the FE.
@@ -243,7 +243,7 @@ class WpUser extends AbstractWpModel
             $roleService = new WpUserRoleService;
             return $chatAllowedQuery->inRoles($roleService->getAppPermittedRoleNames())
                 ->orWhereHas('wpMetas', function($metaQuery) {
-                    return $metaQuery->whereIn('meta_key', ['mobile_visible', 'mobile_login_enabled'])
+                    return $metaQuery->whereIn('meta_key', ['mobile_visible', 'mobile_login_allowed'])
                         ->where('meta_value', 1);
                 });
         });
