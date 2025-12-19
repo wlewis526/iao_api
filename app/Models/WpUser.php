@@ -218,16 +218,6 @@ class WpUser extends AbstractWpModel
         });
     }
 
-    public function scopeValidPushRecipient($query)
-    {
-        return $query->mobileLoginEnabled();
-    }
-
-    public function isValidPushRecipient()
-    {
-        return $this->getBoolMeta('mobile_login_allowed');
-    }
-
     /*
      * Users can be listed for adding to chat, or returned by member directory, if any of the following are true:
      *  - They are in an app permitted role

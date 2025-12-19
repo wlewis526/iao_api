@@ -39,7 +39,7 @@ class ChatMessageController extends Controller
             throw new ChatException("Failed to save message.", 500);
         }
 
-        $recipients = $chat->chatters()->validPushRecipient()->get();
+        $recipients = $chat->chatters()->get();
 
         if ($chat->chat_type == "case") {
             $pushNoti->send(
@@ -124,7 +124,7 @@ class ChatMessageController extends Controller
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
         $chatCaseOrPublic = $chat->chat_type == "public" ? "public" : $chatOrCase;
         $pushNoti->send(
-            recipients: $chat->chatters()->validPushRecipient()->get(),
+            recipients: $chat->chatters()->get(),
             title: "Ortho - " . ucfirst($chatCaseOrPublic) . " Message Deleted",
             body: "Delete " . ucfirst($chatCaseOrPublic) . " Message",
             notiType: "delete_{$chatCaseOrPublic}_message",

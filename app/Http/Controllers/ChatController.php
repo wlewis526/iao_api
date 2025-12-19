@@ -108,7 +108,7 @@ class ChatController extends Controller
     public function delete(ChatRequest $request, PushNotiService $pushNoti, $id)
     {
         $chat = $request->getOwnedChatOrFail($id);
-        $chatters = $chat->chatters()->validPushRecipient()->get();
+        $chatters = $chat->chatters()->get();
 
         //soft-delete
         if (!$chat->delete()) {
@@ -150,7 +150,7 @@ class ChatController extends Controller
         }
 
         //yes we do want 1 result wrapped in a collection here
-        $recipients = Chatter::where('id', $chatter_id)->validPushRecipient()->get();
+        $recipients = Chatter::where('id', $chatter_id)->get();
 
         //Old server didn't send notifications for this. Probably an oversight, because it did for bulk adds.
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
@@ -245,11 +245,8 @@ class ChatController extends Controller
         }
 
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
-        $recipientsAdded = $chattersAdded->filter(function($chatter) {
-            return $chatter->isValidPushRecipient();
-        })->values();
         $pushNoti->send(
-            recipients: $recipientsAdded,
+            recipients: $chattersAdded,
             title: "Ortho - New " . ucfirst($chatOrCase),
             body: "Added to {$chatOrCase}",
             notiType: "new_{$chatOrCase}",
@@ -259,9 +256,7 @@ class ChatController extends Controller
             ]
         );
 
-        $recipientsRemoved = $participantsToRemove->pluck('chatter')->filter(function($chatter) {
-            return $chatter->isValidPushRecipient();
-        })->values();
+        $recipientsRemoved = $participantsToRemove->pluck('chatter')->values();
         $pushNoti->send(
             recipients: $recipientsRemoved,
             title: "Ortho - Removed from " . ucfirst($chatOrCase),
@@ -310,19 +305,17 @@ class ChatController extends Controller
         } else {
             $participant->deleteOrFail();
 
-            if ($participant->chatter->isValidPushRecipient()) {
-                $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
-                $pushNoti->send(
-                    recipients: collect([$participant->chatter]),
-                    title: "Ortho - Removed from " . ucfirst($chatOrCase),
-                    body: "Removed from {$chatOrCase}",
-                    notiType: "delete_{$chatOrCase}",
-                    args: [
-                        "{$chatOrCase}Id" => $chat->id,
-                        "{$chatOrCase}_id" => $chat->id,
-                    ]
-                );
-            }
+            $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
+            $pushNoti->send(
+                recipients: collect([$participant->chatter]),
+                title: "Ortho - Removed from " . ucfirst($chatOrCase),
+                body: "Removed from {$chatOrCase}",
+                notiType: "delete_{$chatOrCase}",
+                args: [
+                    "{$chatOrCase}Id" => $chat->id,
+                    "{$chatOrCase}_id" => $chat->id,
+                ]
+            );
         }
 
         //to be consistent with other endpoints, it counts as success if the user was already not in chat
