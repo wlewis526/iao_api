@@ -9,17 +9,21 @@ use App\Http\Resources\MemberResource;
 use App\Models\WpUser;
 use App\Services\WpUserRoleService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class MemberController extends Controller
 {
     public function readMembDir(MemberSearchRequest $request, WpUserRoleService $roleService)
     {
+        Log::info("called readMembDir");
+
         $limit = $request->resultsPerPage();
         $offset = $request->get('PAGE', 0) * $limit;
 
-        $query = WpUser::with('wpMetas', function($withMetasQuery) {
+        $query = WpUser::with(['wpMetas' => function($withMetasQuery) {
                 return $withMetasQuery->whereIn('meta_key', MemberResource::getRequiredUserMetas());
-            })
+            }])
             ->orderBy('id', 'DESC')
             ->limit($limit)
             ->offset($offset);
@@ -55,7 +59,6 @@ class MemberController extends Controller
                 return $countryQuery->where('meta_key', 'filter_country')->whereIn('meta_value', $filterCountryArray);
             });
         }
-
         $likeMatches = [
             'DDCity' => 'filter_city',
             'DDState' => 'filter_state',
@@ -70,26 +73,17 @@ class MemberController extends Controller
             }
         }
 
-        /*
-        $filterCity = $request->get('DDCity', '');
-        if (!empty($filterCity)) {
-            $query->whereHas('wpMetas', function ($cityQuery) use ($filterCity) {
-                return $cityQuery->where('meta_key', 'filter_city')->where('meta_value', 'like', "%{$filterCity}%");
-            });
-        }
-        //State didn't specify state codes, so we're just string matching
-        $filterState = $request->get('DDState', '');
-        if (!empty($filterState)) {
-            $query->whereHas('wpMetas', function ($stateQuery) use ($filterState) {
-                return $stateQuery->where('meta_key', 'filter_state')->where('meta_value', 'like', "%{$filterState}%");
-            });
-        }
-        */
+        Log::info("About to trigger the exception");
 
         $members = $query->get();
+
+        Log::info("That should have been it");
+
         if ($members->count() < 1) {
             return new ApiResponse(2);
         }
+
+
         return MemberResource::collection($members);
     }
 
@@ -160,9 +154,9 @@ class MemberController extends Controller
         $query = WpUser::whereIn('ID', $inRange->pluck('user_id')->values())
             ->inRoles($memberRoles)     //for "dentists" we have to check both member roles and mobile_visible,
             ->mobileVisible()           //so that we can have visible members who are not dentists
-            ->with('wpMetas', function($withMetasQuery) use ($withMetas) {
+            ->with(['wpMetas' => function($withMetasQuery) use ($withMetas) {
                 return $withMetasQuery->whereIn('meta_key', $withMetas);
-            })
+            }])
             ->orderBy('id', 'DESC')
             ->limit($limit)
             ->offset($offset);

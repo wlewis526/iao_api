@@ -26,10 +26,10 @@ class ProfileTabService
             ->whereHas('wpMetas', function ($hasMetaQuery) use ($member_id) {
                 $hasMetaQuery->where('meta_key', 'member_id')->where('meta_value', $member_id);
             })
-            ->with('wpMetas', function($withMetasQuery) use ($meta_keys) {
+            ->with(['wpMetas' => function($withMetasQuery) use ($meta_keys) {
                 if (count($meta_keys) > 0) {
                     $withMetasQuery->whereIn('meta_key', $meta_keys);
                 }
-            })->get();
+            }])->get();
     }
 }
