@@ -3,6 +3,7 @@ namespace App\Models;
 
 use App\Exceptions\ApiException;
 use App\Helpers\Debug;
+use App\Services\WpUserRoleService;
 use Illuminate\Support\Facades\Auth;
 
 class WpUser extends AbstractWpModel
@@ -199,6 +200,53 @@ class WpUser extends AbstractWpModel
             }
         }
         return $isCurrent;
+    }
+
+    public function scopeMobileVisible($query)
+    {
+        return $query->whereHas('wpMetas', function($metaQuery) {
+           return $metaQuery->where('meta_key', 'mobile_visible')
+                ->where('meta_value', 1);
+        });
+    }
+
+    public function scopeMobileLoginEnabled($query)
+    {
+        return $query->whereHas('wpMetas', function($metaQuery) {
+            return $metaQuery->where('meta_key', 'mobile_login_allowed')
+                ->where('meta_value', 1);
+        });
+    }
+
+    public function scopeValidPushRecipient($query)
+    {
+        return $query->mobileLoginEnabled();
+    }
+
+    public function isValidPushRecipient()
+    {
+        return $this->getBoolMeta('mobile_login_allowed');
+    }
+
+    /*
+     * Users can be listed for adding to chat, or returned by member directory, if any of the following are true:
+     *  - They are in an app permitted role
+     *  - They are flagged mobile_visible
+     *  - They are flagged mobile_login_allowed
+     *
+     * Users with mobile_visible = false are checked for in MemberResource. They get returned with a lot of their data
+     * blanked out and won't be displayed in lists by the FE.
+     */
+    public function scopeChatAllowed($query)
+    {
+        return $query->where(function($chatAllowedQuery) {
+            $roleService = new WpUserRoleService;
+            return $chatAllowedQuery->inRoles($roleService->getAppPermittedRoleNames())
+                ->orWhereHas('wpMetas', function($metaQuery) {
+                    return $metaQuery->whereIn('meta_key', ['mobile_visible', 'mobile_login_allowed'])
+                        ->where('meta_value', 1);
+                });
+        });
     }
 
     /*

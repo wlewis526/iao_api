@@ -133,6 +133,7 @@ class LoginService
 
     public function checkUserMembership() : bool
     {
+        /*
         $roleService = new WpUserRoleService();
         $allowedRoles = $roleService->getAppPermittedRoleNames();
         $larUser = $this->getLaravelUser();
@@ -142,7 +143,14 @@ class LoginService
             return $this->fail(ApiResponse::RESULT_UNAUTHORIZED,
                 "Unauthorized account type for user '{$larUser?->wp_user_id}': '{$userRole}'");
         }
-        return true;
+        */
+        $larUser = $this->getLaravelUser();
+        $wpUser = WpUser::find($larUser?->wp_user_id);
+        if ($wpUser?->getBoolMeta('mobile_login_allowed')) {
+            return true;
+        }
+        return $this->fail(ApiResponse::RESULT_UNAUTHORIZED,
+            "User '{$larUser?->wp_user_id}' is not flagged with meta mobile_login_allowed.");
     }
 
     public function checkPassword($failureCode = -97) : bool
