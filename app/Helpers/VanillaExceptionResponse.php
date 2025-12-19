@@ -22,7 +22,7 @@ class VanillaExceptionResponse extends JsonResponse
         $data = [
             'error' => $exception->getMessage(),
         ];
-        if (env('APP_DEBUG')) {
+        if (!Debug::isOn()) {
             $traceFrom = $exception->previous ?? $exception;
             $data['trace'] = $traceFrom->getTrace();
         }

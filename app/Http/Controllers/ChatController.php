@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
  * Port of old server chatController and caseController, minus the three message endpoints.
  */
 
+use App\Exceptions\ApiException;
 use App\Exceptions\ChatException;
 use App\Http\Requests\Chat\CaseCreateRequest;
 use App\Http\Requests\Chat\ChatAddChatterRequest;
-use App\Http\Requests\Chat\ChatAddChattersByEmailRequest;
+use App\Http\Requests\Chat\ChatSetChattersByEmailRequest;
 use App\Http\Requests\Chat\ChatByTypeRequest;
 use App\Http\Requests\Chat\ChatCreateRequest;
 use App\Http\Requests\Chat\ChatRequest;
@@ -20,6 +21,7 @@ use App\Models\Chatter;
 use App\Models\WpUser;
 use App\Services\PushNotiService;
 use App\Services\WpUserRoleService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class ChatController extends Controller
@@ -171,9 +173,44 @@ class ChatController extends Controller
      * This removes a lot of data from the response that would be annoying to calculate and wasn't in use.
      */
     public function setChattersByEmail(
-        ChatAddChattersByEmailRequest $request, WpUserRoleService $roles, PushNotiService $pushNoti)
+        ChatSetChattersByEmailRequest $request, WpUserRoleService $roles, PushNotiService $pushNoti)
     {
         $chat = $request->getOwnedChatOrFail();
+
+        DB::beginTransaction();
+        try {
+            $chat->title = $request->input('title');
+            $chat->saveOrFail();
+
+            if ($request->has('firstMessage')) {
+                $firstMessageText = trim($request->input('firstMessage', ''));
+                if (!$chat->hasSpecialFirstMessage()) {
+                    throw new ChatException(
+                        "First message can only be updated here for Case and Referral chats.", 409);
+                }
+                if (!is_string($firstMessageText) || empty($firstMessageText)) {
+                    throw new ChatException("First message is required.", 409);
+                }
+
+                $firstMessage = $chat->firstMessage;
+                if ($firstMessage == null) {
+                    throw new ChatException("No first message found for chat.", 500);
+                }
+                $firstMessage->message = $firstMessageText;
+                $firstMessage->saveOrFail();
+
+            } else if ($chat->hasSpecialFirstMessage()) {
+                throw new ChatException("First message is required for Case and Referral Chats.", 409);
+            }
+
+            DB::commit();
+        } catch (ChatException $ex) {
+            DB::rollBack();
+            throw $ex;
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            throw new ChatException('Failed to save chat fields.', 500, $ex);
+        }
 
         $userEmails = collect($request->input('users'))->pluck('email')->map(function ($email) {
                 return strtolower(trim($email));
@@ -190,7 +227,8 @@ class ChatController extends Controller
                 }
             }
         } catch (\Exception $ex) {
-            throw new ChatException("Failed to add at least one member to chat. | " . $ex->getMessage(), 500, $ex);
+            throw new ChatException("Failed to add at least one member to chat. | " . $ex->getMessage(),
+                500, $ex);
         }
 
         $participantsToRemoveQuery = ChatParticipant::with('chatter')

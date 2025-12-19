@@ -74,6 +74,8 @@ Route::prefix('chatsrv')->group(function() {
             Route::post('chat/{chat_id}/messages', [ChatMessageController::class, 'create']);
             Route::post('message/{message_id}/attachments', [ChatMessageController::class, 'uploadAttachment']);
             Route::delete('chat/{chat_id}/messages/{message_id}', [ChatMessageController::class, 'delete']);
+
+            Route::put('{chat_id}/first-message', [ChatMessageController::class, 'updateSpecialFirstMessage']);
         });
 
             //things that aren't duplicated for the frontend's benefit are marked with a *
@@ -92,7 +94,7 @@ Route::prefix('chatsrv')->group(function() {
             Route::delete('case/{chat_id}/messages/{message_id}', [ChatMessageController::class, 'delete']);
             //There's no separate case route for removing a chatter, use chat/{chat_id}/user/{chatter_id}
 
-            Route::put('{case_id}/first-message', [ChatMessageController::class, 'updateFirstCaseMessage']); // *not dupe
+            Route::put('{chat_id}/first-message', [ChatMessageController::class, 'updateSpecialFirstMessage']);
         });
     });
 

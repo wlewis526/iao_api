@@ -36,7 +36,15 @@ trait ApiResponseTrait
 
     protected function initApiResponse($code = 0, $status = '')
     {
+        /*
+        if (!Debug::isOn()) {
+            if (str_starts_with($status, '[')) {
+                $status = substr($status, 1, (strpos($status, ']') - 1) ?? null);
+            }
+        }
+        */
         $this->Status = $status;
+
         if ($this->Result === 0) {
             $this->setResultCode($code);
         }

@@ -65,8 +65,6 @@ class ChatMessageController extends Controller
                 ]
             );
         }
-
-        //TODO: not sure about this
         return new ChatMessageResource($message);
     }
 
@@ -112,8 +110,9 @@ class ChatMessageController extends Controller
         $chat = $request->getParticipatingChatOrFail($chat_id);
         $message = $request->getOwnedMessageOrFail($message_id, $chat_id);
 
-        if ($chat->chat_type == "case" && $message->id == $chat->firstMessage->id) {
-            throw new ChatException("Deleting the case description is not allowed.", 400);
+        if ($chat->hasSpecialFirstMessage() && $message->id == $chat->firstMessage?->id) {
+            throw new ChatException(
+                "Deleting the first message of a Case or Referral chat is not allowed.", 400);
         }
 
         if (!$message->delete()) { //soft-delete
@@ -139,15 +138,15 @@ class ChatMessageController extends Controller
         return new ChatMessageResource($message);
     }
 
-    public function updateFirstCaseMessage(CaseUpdateFirstMessageRequest $request, $case_id)
+    public function updateSpecialFirstMessage(CaseUpdateFirstMessageRequest $request, $chat_id)
     {
-        $chat = $request->getOwnedChatOrFail($case_id);
-        if ($chat->chat_type != "case") {
-            throw new ChatException("This feature is only available for case chats.", 409);
+        $chat = $request->getOwnedChatOrFail($chat_id);
+        if (!$chat->hasSpecialFirstMessage()) {
+            throw new ChatException("This feature is only available for Case and Referral chats.", 409);
         }
         $message = $chat->firstMessage;
         if ($message == null) {
-            throw new ChatException("No messages found in case", 404);
+            throw new ChatException("No messages found in chat", 404);
         }
         $message->message = trim($request->input('description'));
         //this is the rare case where you could potentially take ownership of someone else's message.

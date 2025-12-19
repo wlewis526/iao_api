@@ -37,12 +37,25 @@ class Chat extends Model
             ->orderByRaw('chat_messages.created_at DESC, chat_messages.id DESC');
     }
 
-    //used to get the "Case Description" message for case chats
+    //used to get the "Case Description" / Patient Email message for case and referral chats
     public function firstMessage() : HasOne
     {
         return $this->hasOne(ChatMessage::class)
             ->orderByRaw('chat_messages.created_at ASC, chat_messages.id ASC');
     }
+
+
+    /*
+    public function getLastMessage()
+    {
+        return $this->messages->max('id');
+    }
+
+    public function getFirstMessage()
+    {
+        return $this->messages->min('id');
+    }
+    */
 
 
     /*
@@ -58,6 +71,11 @@ class Chat extends Model
         return $this->belongsToMany(
             Chatter::class, 'chat_participants', 'chat_id', 'chatter_id')
             ->wherePivot('deleted_at', null);
+    }
+
+    public function hasSpecialFirstMessage() : bool
+    {
+        return $this->chat_type == 'case' || $this->chat_type == 'referral';
     }
 
     public static function createChat($title, $chat_type, $owner_chatter_id)
