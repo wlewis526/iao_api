@@ -70,15 +70,6 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        //seed the one and (if everything works correctly) only public chat
-        $chat = Chat::where('chat_type', 'public')->first();
-        if ($chat == null) {
-            $chat = new Chat();
-            $chat->chat_type = "public";
-            $chat->title = "Anonymous";
-            $chat->saveOrFail();
-        }
-
         /*  //Hoping we can ditch this feature. Doesn't currently seem to have any frontend.
             //May have to put this back if FE expects it to be there, will test.
         //and now the one and (hopefully) only anonymous user

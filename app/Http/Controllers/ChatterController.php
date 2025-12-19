@@ -70,14 +70,14 @@ class ChatterController extends Controller
             }
         } else {
         */
-            $wpUser = WpUser::where('user_email', $email)->chatAllowed()->first();
-            try {
-                $chatter = Chatter::firstOrCreateFor($wpUser);
-            } catch (\Exception $ex) {
-                throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500, $ex);
-            }
-            if ($chatter === null) {
-                throw new ChatException('User not found.', 404);   //old message was 'user not exists.'
+        $wpUser = WpUser::where('user_email', $email)->chatAllowed()->first();
+        try {
+            $chatter = Chatter::firstOrCreateFor($wpUser);
+        } catch (\Exception $ex) {
+            throw new ChatException('Error saving new chat user. | ' . $ex->getMessage(), 500, $ex);
+        }
+        if ($chatter === null) {
+            throw new ChatException('User not found.', 404);   //old message was 'user not exists.'
             }
         //}
         return new ChatterResource($chatter);

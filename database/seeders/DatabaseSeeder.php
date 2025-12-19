@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 
+use App\Models\Chat;
 use App\Models\Country;
 use App\Models\CourseSubject;
 use App\Models\MapToGformField;
@@ -402,6 +403,18 @@ class DatabaseSeeder extends Seeder
         }
     }
 
+    public function doPublicChat()
+    {
+        //seed the one and (if everything works correctly) only public chat
+        $chat = Chat::where('chat_type', 'public')->first();
+        if ($chat == null) {
+            $chat = new Chat();
+            $chat->chat_type = "public";
+            $chat->title = "Anonymous";
+            $chat->saveOrFail();
+        }
+    }
+
     /**
      * Run the database seeds.
      */
@@ -410,5 +423,6 @@ class DatabaseSeeder extends Seeder
         $this->doCourseSubjects();
         $this->doMapToGformFields();
         $this->doCountries();
+        $this->doPublicChat();
     }
 }
