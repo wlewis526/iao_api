@@ -1,0 +1,45 @@
+<?php
+namespace App\Models;
+
+use App\Exceptions\ChatException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+
+class Section extends Model
+{
+    use SoftDeletes;
+
+    public $fillable = ['name'];
+
+    public function chats(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Chat::class, 'chat_sections', 'section_id', 'chat_id')
+            ->wherePivot('deleted_at', null);
+    }
+
+    public function chatters() : HasMany
+    {
+        return $this->hasMany(Chatter::class, 'section_id');
+    }
+
+    public static function upsert($name) : ChatSection|null
+    {
+        $name = trim($name ?? "");
+        if (empty($name)) {
+            return null;
+        }
+        $section = Section::where('name', 'like', $name)->first();
+        if ($section == null) {
+            $section = new Section();
+            $section->name = $name;
+            $section->saveOrFail();
+        }
+        return $section;
+    }
+}

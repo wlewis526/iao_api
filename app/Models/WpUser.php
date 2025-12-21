@@ -202,6 +202,11 @@ class WpUser extends AbstractWpModel
         return $isCurrent;
     }
 
+    public function isVisible() : bool
+    {
+        return $this->getBoolMeta('mobile_visible');
+    }
+
     public function scopeMobileVisible($query)
     {
         return $query->whereHas('wpMetas', function($metaQuery) {

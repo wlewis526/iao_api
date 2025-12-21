@@ -11,6 +11,8 @@ class ChatSetChattersByEmailRequest extends ChatRequest
             'users' => 'required|array|min:1',
             'users.*.email' => 'required|email',
             'title' => 'required|string|min:1',
+            'sections' => 'required|array',
+            'sections.*' => 'required|string|min:1',
         ];
     }
 }

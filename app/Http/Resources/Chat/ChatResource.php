@@ -38,6 +38,11 @@ class ChatResource extends JsonResource
                     return $chatter->email ?? "";
                 })->toArray());
             }),
+            'member_intentionals' => $this->whenLoaded('chatters', function () {
+                return implode(",", $this->chatters->sortBy('id')->map(function($chatter) {
+                    return $chatter->inttentional ? 1 : 0;
+                })->toArray());
+            })
         ];
     }
 }

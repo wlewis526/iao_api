@@ -70,7 +70,15 @@ class Chat extends Model
     {
         return $this->belongsToMany(
             Chatter::class, 'chat_participants', 'chat_id', 'chatter_id')
-            ->wherePivot('deleted_at', null);
+            ->wherePivot('deleted_at', null)
+            ->withPivot(['intentional']);
+    }
+
+    public function sections() : BelongsToMany
+    {
+        return $this->belongsToMany(
+            Section::class, 'chat_sections', 'chat_id', 'section_id'
+        )->wherePivot('deleted_at', null);
     }
 
     public function hasSpecialFirstMessage() : bool
@@ -78,7 +86,7 @@ class Chat extends Model
         return $this->chat_type == 'case' || $this->chat_type == 'referral';
     }
 
-    public static function createChat($title, $chat_type, $owner_chatter_id)
+    public static function createChat($title, $chat_type, $owner_chatter_id) : Chat
     {
         $chat = new Chat();
         $chat->title = trim($title);
@@ -91,11 +99,83 @@ class Chat extends Model
         $participant = new ChatParticipant([
             'chat_id' => $chat->id,
             'chatter_id' => $owner_chatter_id,
+            'intentional' => true,
         ]);
         if (!$participant->save()) {
             $chat->delete();
             throw new \Exception("Failed to assign chat user to newly created chat.", 500);
         }
         return $chat;
+    }
+
+    public function saveSectionsByName($newSectionNames) : Chat
+    {
+        DB::beginTransaction();
+        try {
+            //convert mixed arg into a Collection of Section models, and get current (old) Section models
+            if (empty($newSectionNames)) {
+                $newSectionNames = collect();
+            } else if (is_string($newSectionNames)) {
+                $newSectionNames = collect([$newSectionNames]);
+            } else if (is_array($newSectionNames)) {
+                $newSectionNames = collect($newSectionNames);
+            }
+            $oldSections = $this->sections;
+            $newSections = collect();
+            foreach ($newSectionNames as $newSectionName) {
+                $newSection = Section::upsert($newSectionName);
+                if ($newSection != null) {
+                    $newSections->add($newSection);
+                }
+            }
+            //there's a collection union() method, but it works on strict equality, not ids
+            $union = $oldSections->filter(function ($section) use ($newSections) {
+                return $newSections->firstWhere('id', $section->id) != null;
+            });
+
+            //remove all chatters associated with removed sections
+            $sectionsToRemove = $oldSections->filter(function ($section) use ($union) {
+                return $union->firstWhere('id', $section->id) == null;
+            });
+            $chatterIdsToRemove = collect([0]);
+            foreach ($sectionsToRemove as $sectionToRemove) {
+                $chatterIdsToRemove = $chatterIdsToRemove->concat($sectionToRemove->chatters->pluck('id')->values());
+            }
+            $this->participants->whereIn('chat_id', $chatterIdsToRemove)->each(function ($chatParticipant) {
+                if ($chatParticipant->chatter_id != $this->owner_chatter_id) { //never remove the chat owner
+                    if ($chatParticipant->unintentionalDelete() === false) {
+                        throw new \Exception("Failed to delete Chat Participant.");
+                    }
+                }
+            });
+            //remove sections
+            $this->chatSections->where('section_id', $sectionsToRemove->pluck('id')->values())
+                ->each(function ($chatSection) {
+                    if (!$chatSection->delete()) {
+                        throw new \Exception("Failed to remove section '" . ($chatSection?->name ?? "") . "'.");
+                    }
+                });
+
+            //add all chatters associated with added sections
+            $sectionsToAdd = $newSections->filter(function ($section) use ($union) {
+                return $union->firstWhere('id', $section->id) == null;
+            });
+            $chatterIdsToAdd = collect([0]);
+            foreach ($sectionsToAdd as $sectionToAdd) {
+                $chatterIdsToAdd = $chatterIdsToAdd->concat($sectionToAdd->chatters->pluck('id')->values());
+            }
+            foreach ($chatterIdsToAdd as $chatter_id) {
+                ChatParticipant::assignIfNotPresent($this->id, $chatter_id, false);
+            }
+            //add sections
+            foreach ($sectionsToAdd as $sectionToAdd) {
+                ChatSection::assignIfNotPresent($this->id, $sectionToAdd->id);
+            }
+            DB::commit();
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            throw $ex;
+        }
+        return $this;
     }
 }

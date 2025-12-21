@@ -42,7 +42,13 @@ class Chatter extends Model
     {
         return $this->belongsToMany(
             Chat::class, 'chat_participants', 'chatter_id', 'chat_id')
-            ->wherePivot('deleted_at', null);
+            ->wherePivot('deleted_at', null)
+            ->withPivot(['intentional']);
+    }
+
+    public function participants() : HasMany
+    {
+        return $this->hasMany(ChatParticipant::class, 'chatter_id');
     }
 
     public function messages() : HasMany
@@ -112,6 +118,7 @@ class Chatter extends Model
                     $participant = new ChatParticipant([
                         'chat_id' => $publicChat->id,
                         'chatter_id' => $chatter->id,
+                        'intentional' => false,
                     ]);
                     $participant->saveOrFail();
                 }
@@ -122,6 +129,9 @@ class Chatter extends Model
                 throw $ex;
             }
         }
+        //create section, assign section, and update chat access based on section
+        $chatter->saveSectionByName($wpUser?->getMeta('section'));
+
         return $chatter;
     }
 
@@ -147,6 +157,42 @@ class Chatter extends Model
             });
             //create or update the requested chatter
             $this->saveOrFail();
+            DB::commit();
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            throw $ex;
+        }
+        return $this;
+    }
+
+    public function saveSectionByName($newSectionName) : Chatter
+    {
+        DB::beginTransaction();
+
+        try {
+            $oldSection = $this->section;
+            $newSection = Section::upsert($newSectionName);
+
+            //if section changed, leave chats associated with the old section
+            if ($oldSection?->id != $newSection?->id) {
+                $oldSectionChatIds = $oldSection == null
+                    ? collect()
+                    : $oldSection->chatSections->pluck('chat_id')->values();
+
+                $this->participants->whereIn('chat_id', $oldSectionChatIds)->each(function($chatParticipant) {
+                    if (!$chatParticipant->unintentionalDelete() === false) {
+                        throw new \Exception("Failed to delete Chat Participant.");
+                    }
+                });
+            }
+            //join chats associated with the new section, if we're not already in them
+            $newSectionChatIds = $newSection == null
+                ? collect()
+                : $newSection->chatSections->pluck('chat_id')->values();
+            foreach ($newSectionChatIds as $chat_id) {
+                ChatParticipant::assignIfNotPresent($chat_id, $this->id, false);
+            }
+
             DB::commit();
         } catch (\Exception $ex) {
             DB::rollBack();

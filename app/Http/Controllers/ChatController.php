@@ -73,7 +73,7 @@ class ChatController extends Controller
             throw new ChatException($ex->getMessage(), $ex->getCode(), $ex);
         }
 
-        return new ChatResource($chat); //TODO: This does not exactly match output of old server but I think it's close enough
+        return new ChatResource($chat);
     }
 
     public function createCase(CaseCreateRequest $request)
@@ -144,7 +144,7 @@ class ChatController extends Controller
         $chat = $request->getOwnedChatOrFail();
         $chatter_id = $request->input('userId');
         try {
-            ChatParticipant::assignIfNotPresent(chat_id: $chat->id, chatter_id: $chatter_id);
+            ChatParticipant::assignIfNotPresent(chat_id: $chat->id, chatter_id: $chatter_id, intentional: true);
         } catch (\Exception $ex) {
             throw new ChatException("Failed to add member to chat. | " . $ex->getMessage(), 500, $ex);
         }
@@ -212,6 +212,9 @@ class ChatController extends Controller
             throw new ChatException('Failed to save chat fields.', 500, $ex);
         }
 
+        //do sections before individual chatters, so individual chatter choices can override section choices
+        $chat->saveSectionsByName($request->input('sections'));
+
         $userEmails = collect($request->input('users'))->pluck('email')->map(function ($email) {
                 return strtolower(trim($email));
             })->values();
@@ -222,7 +225,11 @@ class ChatController extends Controller
             foreach ($wpUsers as $wpUser) {
                 $chatter = Chatter::firstOrCreateFor($wpUser);
                 if ($chatter != null) {
-                    ChatParticipant::assignIfNotPresent(chat_id: $chat->id, chatter_id: $chatter->id);
+                    ChatParticipant::assignIfNotPresent(
+                        chat_id: $chat->id,
+                        chatter_id: $chatter->id,
+                        intentional: $wpUser->isVisible()
+                    );
                     $chattersAdded->push($chatter);
                 }
             }
@@ -239,7 +246,7 @@ class ChatController extends Controller
         }
         $participantsToRemove = $participantsToRemoveQuery->get();
         foreach ($participantsToRemove as $participant) {
-            if (!$participant->delete()) {  //soft delete
+            if (!$participant->intentionalDelete()) {  //soft delete
                 throw new ChatException("Failed to remove at least one member from chat.", 500);
             }
         }
@@ -303,7 +310,9 @@ class ChatController extends Controller
                 throw new ChatException("User not found.", 404);
             }
         } else {
-            $participant->deleteOrFail();
+            if (!$participant->intentionalDelete()) {
+                throw new \Exception("Failed to remove user from chat.");
+            };
 
             $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
             $pushNoti->send(

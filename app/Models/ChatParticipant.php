@@ -11,7 +11,7 @@ class ChatParticipant extends Model
     use SoftDeletes;
     const UPDATED_AT = null;
 
-    protected $fillable = [ 'chat_id', 'chatter_id', ];
+    protected $fillable = [ 'chat_id', 'chatter_id', 'intentional', ];
 
     public function chat() : BelongsTo
     {
@@ -23,17 +23,47 @@ class ChatParticipant extends Model
         return $this->belongsTo(Chatter::class);
     }
 
-    //can't call this firstOrNew() because that's already a thing, we don't like it because it bypasses model events
-    public static function assignIfNotPresent($chat_id, $chatter_id) : ChatParticipant
+    public function intentionalDelete()
     {
-        $participant = ChatParticipant::where('chatter_id', $chatter_id)
+        $this->{$this->getDeletedAtColumn()} = date("Y-m-d H:i:s");
+        $this->intentional = true;
+        return $this->save();
+    }
+
+    public function unintentionalDelete()
+    {
+        if ($this->intentional) {
+            return null;
+        }
+        $this->{$this->getDeletedAtColumn()} = date("Y-m-d H:i:s");
+        $this->intentional = false;
+        return $this->save();
+    }
+
+    //can't call this firstOrNew() because that's already a thing, we don't like it because it bypasses model events
+    public static function assignIfNotPresent($chat_id, $chatter_id, bool $intentional) : ChatParticipant|null
+    {
+        $participant = ChatParticipant::withTrashed()
+            ->where('chatter_id', $chatter_id)
             ->where('chat_id', $chat_id)
+            ->orderBy('id', 'desc')
             ->first();
+        if ($participant->deleted_at != null) {
+            if ($participant->intentional && !$intentional) {
+                return null; //don't implicitly re-add an explicitly removed ChatParticipant
+            }
+            $participant->{$participant->getDeletedAtColumn()} = null;
+        }
         if ($participant == null) {
             $participant = new ChatParticipant([
                 'chat_id' => $chat_id,
                 'chatter_id' => $chatter_id,
+                'intentional' => $intentional,
             ]);
+            $participant->saveOrFail();
+        } else if (!$participant->intentional && $intentional) {
+            //update participant's intentional state if explicitly added when previously implicitly added
+            $participant->intentional = true;
             $participant->saveOrFail();
         }
         return $participant;

@@ -17,7 +17,6 @@ class MemberResource extends ApiResource
             'phone_number', 'fax', 'paidthru', 'section', 'mobile_visible', 'mobile_login_allowed',
         ];
     }
-
     /**
      * Transform the resource into an array.
      *
@@ -31,7 +30,7 @@ class MemberResource extends ApiResource
 
         $accountType = self::$roleService->getUserAccountType($this->resource);
         //$visible = self::$roleService->getMemberRoleNames()->contains($accountType) && $this->isPaymentCurrent();
-        $visible = $this->getBoolMeta('mobile_visible');// && $this->isPaymentCurrent();
+        $visible = $this->isVisible(); // && $this->isPaymentCurrent();
 
         $out = [
             'MID'       => $this->getMID(),
