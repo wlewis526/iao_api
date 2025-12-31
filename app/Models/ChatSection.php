@@ -26,7 +26,7 @@ class ChatSection extends Model
     //can't call this firstOrNew() because that's already a thing, we don't like it because it bypasses model events
     public static function assignIfNotPresent($chat_id, $section_id) : ChatSection
     {
-        $chatSection = ChatSection::where('section_id', $section_id)
+        $chatSection = ChatSection::withTrashed()->where('section_id', $section_id)
             ->where('chat_id', $chat_id)
             ->first();
         if ($chatSection == null) {
@@ -35,6 +35,8 @@ class ChatSection extends Model
                 'section_id' => $section_id,
             ]);
             $chatSection->saveOrFail();
+        } else if ($chatSection->{$chatSection->getDeletedAtColumn()} != null) {
+            $chatSection->restore();
         }
         return $chatSection;
     }

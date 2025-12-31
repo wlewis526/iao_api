@@ -81,6 +81,11 @@ class Chat extends Model
         )->wherePivot('deleted_at', null);
     }
 
+    public function chatSections(): HasMany
+    {
+        return $this->hasMany(ChatSection::class, 'chat_id');
+    }
+
     public function hasSpecialFirstMessage() : bool
     {
         return $this->chat_type == 'case' || $this->chat_type == 'referral';
@@ -149,8 +154,10 @@ class Chat extends Model
                 }
             });
             //remove sections
-            $this->chatSections->where('section_id', $sectionsToRemove->pluck('id')->values())
-                ->each(function ($chatSection) {
+            $sectionIdsToRemove = $sectionsToRemove->pluck('id')->values();
+            $this->chatSections->filter(function ($chatSection) use ($sectionIdsToRemove) {
+                    return $sectionIdsToRemove->contains($chatSection->section_id);
+                })->values()->each(function ($chatSection) {
                     if (!$chatSection->delete()) {
                         throw new \Exception("Failed to remove section '" . ($chatSection?->name ?? "") . "'.");
                     }
@@ -160,7 +167,7 @@ class Chat extends Model
             $sectionsToAdd = $newSections->filter(function ($section) use ($union) {
                 return $union->firstWhere('id', $section->id) == null;
             });
-            $chatterIdsToAdd = collect([0]);
+            $chatterIdsToAdd = collect();
             foreach ($sectionsToAdd as $sectionToAdd) {
                 $chatterIdsToAdd = $chatterIdsToAdd->concat($sectionToAdd->chatters->pluck('id')->values());
             }

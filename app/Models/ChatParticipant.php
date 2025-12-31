@@ -48,12 +48,6 @@ class ChatParticipant extends Model
             ->where('chat_id', $chat_id)
             ->orderBy('id', 'desc')
             ->first();
-        if ($participant->deleted_at != null) {
-            if ($participant->intentional && !$intentional) {
-                return null; //don't implicitly re-add an explicitly removed ChatParticipant
-            }
-            $participant->{$participant->getDeletedAtColumn()} = null;
-        }
         if ($participant == null) {
             $participant = new ChatParticipant([
                 'chat_id' => $chat_id,
@@ -61,10 +55,19 @@ class ChatParticipant extends Model
                 'intentional' => $intentional,
             ]);
             $participant->saveOrFail();
-        } else if (!$participant->intentional && $intentional) {
-            //update participant's intentional state if explicitly added when previously implicitly added
-            $participant->intentional = true;
-            $participant->saveOrFail();
+        } else {
+            if ($participant->intentional && !$intentional) {
+                $participant = null; //don't implicitly re-add an explicitly removed ChatParticipant
+            } else {
+                //restore participant if deleted
+                $participant->{$participant->getDeletedAtColumn()} = null;
+
+                if (!$participant->intentional && $intentional) {
+                    //update participant's intentional state if explicitly added when previously implicitly added
+                    $participant->intentional = true;
+                }
+                $participant->saveOrFail();
+            }
         }
         return $participant;
     }

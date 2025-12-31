@@ -23,22 +23,29 @@ class Section extends Model
             ->wherePivot('deleted_at', null);
     }
 
+    public function chatSections(): HasMany
+    {
+        return $this->hasMany(ChatSection::class, 'section_id');
+    }
+
     public function chatters() : HasMany
     {
         return $this->hasMany(Chatter::class, 'section_id');
     }
 
-    public static function upsert($name) : ChatSection|null
+    public static function upsert($name) : Section|null
     {
         $name = trim($name ?? "");
         if (empty($name)) {
             return null;
         }
-        $section = Section::where('name', 'like', $name)->first();
+        $section = Section::withTrashed()->where('name', 'like', $name)->first();
         if ($section == null) {
             $section = new Section();
             $section->name = $name;
             $section->saveOrFail();
+        } else if ($section->{$section->getDeletedAtColumn()} != null) {
+            $section->restore();
         }
         return $section;
     }

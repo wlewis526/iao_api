@@ -184,13 +184,20 @@ class Chatter extends Model
                         throw new \Exception("Failed to delete Chat Participant.");
                     }
                 });
+
+                $this->section_id = $newSection?->id;
+                $this->saveOrFail();
             }
             //join chats associated with the new section, if we're not already in them
+            $wasLoaded = $this->relationLoaded('participants');
             $newSectionChatIds = $newSection == null
                 ? collect()
                 : $newSection->chatSections->pluck('chat_id')->values();
             foreach ($newSectionChatIds as $chat_id) {
                 ChatParticipant::assignIfNotPresent($chat_id, $this->id, false);
+            }
+            if ($wasLoaded) {
+                $this->load('participants');
             }
 
             DB::commit();
