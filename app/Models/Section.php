@@ -35,7 +35,7 @@ class Section extends Model
 
     public static function upsert($name) : Section|null
     {
-        $name = trim($name ?? "");
+        $name = self::sanitizeName($name);
         if (empty($name)) {
             return null;
         }
@@ -48,5 +48,10 @@ class Section extends Model
             $section->restore();
         }
         return $section;
+    }
+
+    public static function sanitizeName(string|null $name) : string
+    {
+        return trim(str_replace(',', ' ', $name ?? ''));
     }
 }

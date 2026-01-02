@@ -22,19 +22,20 @@ class ChatResource extends JsonResource
             'created_at' => $this->created_at,
             'is_deleted' => intval($this->deleted_at != null),
             'created_by_name' => $this->whenLoaded('owner', function () {
-                    return $this->owner->name;
-                }),
+                return $this->owner->name;
+            }),
             'last_message_time' => $this->whenLoaded('lastMessage', function () {
-                    return $this->lastMessage->created_at;
-                }),
-            'total_message_count' => $this->when(($this->messages_count ?? null) !== null, $this->messages_count),
+                return $this->lastMessage->created_at;
+            }),
+            'total_message_count' => $this->when(
+                ($this->messages_count ?? null) !== null, $this->messages_count),
             'member_ids' => $this->whenLoaded('chatters', function () {
-                    return implode(",", $this->chatters->sortBy('id')->map(function($chatter) {
-                            return $chatter->iao_member_id ?? "0";
-                        })->toArray());
-                }),
-            'member_emails' => $this->whenLoaded('chatters', function () {
                 return implode(",", $this->chatters->sortBy('id')->map(function($chatter) {
+                    return $chatter->iao_member_id ?? "0";
+                })->toArray());
+            }),
+            'member_emails' => $this->whenLoaded('chatters', function () {
+            return implode(",", $this->chatters->sortBy('id')->map(function($chatter) {
                     return $chatter->email ?? "";
                 })->toArray());
             }),
@@ -42,7 +43,10 @@ class ChatResource extends JsonResource
                 return implode(",", $this->chatters->sortBy('id')->map(function($chatter) {
                     return $chatter->inttentional ? 1 : 0;
                 })->toArray());
-            })
+            }),
+            'section_names' => $this->whenLoaded('sections', function () {
+                return implode(",", $this->sections->sortBy('name')->pluck('name')->toArray());
+            }),
         ];
     }
 }

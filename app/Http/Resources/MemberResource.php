@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Section;
 use App\Services\WpUserRoleService;
 use Illuminate\Http\Request;
 
@@ -43,7 +44,7 @@ class MemberResource extends ApiResource
             'City'      => $visible ? $this->getMeta('filter_city', '') : '',
             'State'     => $visible ? $this->getMeta('filter_state', '') : '',
             'Ctry'      => $visible ? $this->getMeta('filter_country', '') : '',
-            'Section'   => $visible ? $this->getMeta('section', '') : '',
+            'Section'   => $visible ? Section::sanitizeName($this->getMeta('section', '')) : '',
             'Zip'       => $visible ? $this->getMeta('postal_code', '') : '',
             'Phone'     => $visible ? $this->getMeta('phone_number', '') : '',
             'Addr'      => $visible ? $this->getFullAddress() : '',

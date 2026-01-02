@@ -74,7 +74,7 @@ class Chatter extends Model
             return collect();
         }
         return $this->chats()->whereIn('chat_type', $chatTypes)
-            ->with(['owner', 'chatters', 'lastMessage'])
+            ->with(['owner', 'chatters', 'lastMessage', 'sections'])
             ->withCount('messages')
             ->get();
     }
