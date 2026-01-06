@@ -71,7 +71,7 @@ class ChatController extends Controller
                 owner_chatter_id: $request->getChatter()->id,
             );
 
-            if ($chat->chat_type == 'referral' || $chat->chat_type == 'case') {
+            if ($chat->hasSpecialFirstMessage()) {
                 $firstMessage = new ChatMessage();
                 $firstMessage->chat_id = $chat->id;
                 $firstMessage->chatter_id = $chat->owner_chatter_id;
