@@ -12,6 +12,7 @@ class ChatCreateRequest extends ChatRequest
             'type' => 'required|in:' . implode(',', array_filter(Chat::CHAT_TYPES, function($value) {
                     return $value !== 'public';
                 })),
+            'description' => 'required_if:type,case,referral|string|min:1|max:255',
         ];
     }
 }

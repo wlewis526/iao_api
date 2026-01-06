@@ -59,7 +59,8 @@ class ChatController extends Controller
     /*
      * Port of chatController.createChat()
      *
-     * This method can create either cases or non-case chats. We don't care which.
+     * This method can create either cases or non-case chats. We don't care which, but there is a separate method
+     * createCase()
      */
     public function create(ChatCreateRequest $request)
     {
@@ -69,6 +70,15 @@ class ChatController extends Controller
                 chat_type: $request->input("type"),
                 owner_chatter_id: $request->getChatter()->id,
             );
+
+            if ($chat->chat_type == 'referral' || $chat->chat_type == 'case') {
+                $firstMessage = new ChatMessage();
+                $firstMessage->chat_id = $chat->id;
+                $firstMessage->chatter_id = $chat->owner_chatter_id;
+                $firstMessage->message = trim($request->input("description", ''));;
+                $firstMessage->saveOrFail();
+            }
+
         } catch (\Exception $ex) {
             throw new ChatException($ex->getMessage(), $ex->getCode(), $ex);
         }
@@ -89,7 +99,7 @@ class ChatController extends Controller
             $firstMessage = new ChatMessage();
             $firstMessage->chat_id = $chat->id;
             $firstMessage->chatter_id = $chat->owner_chatter_id;
-            $firstMessage->message = trim($request->input("description"));
+            $firstMessage->message = trim($request->input("description", ''));
             $firstMessage->saveOrFail();
 
         } catch (\Exception $ex) {
