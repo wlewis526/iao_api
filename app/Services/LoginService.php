@@ -50,9 +50,9 @@ class LoginService
     }
 
     //always returns false
-    protected function fail($iaoCode, $debugMessage) : bool
+    protected function fail($iaoCode, $debugMessage, $releaseMessage) : bool
     {
-        $this->failResponse = new ApiResponse(new ApiResponseMetaDebug($iaoCode, $debugMessage));
+        $this->failResponse = new ApiResponse(new ApiResponseMetaDebug($iaoCode, $debugMessage, $releaseMessage));
         return false;
     }
 
@@ -94,7 +94,9 @@ class LoginService
         $expectedApiKey = env('IAO_API_KEY');
         if (empty($this->submitted->apiKey) || $this->submitted->apiKey != $expectedApiKey ) {
             return $this->fail(-98,
-                "Invalid API Key: expected '{$expectedApiKey}', got '{$this->submitted->apiKey}'");
+                "Invalid API Key: expected '{$expectedApiKey}', got '{$this->submitted->apiKey}'",
+                "Invalid server credentials. Please delete app storage and reinstall the app."
+            );
         }
         return true;
     }
@@ -104,7 +106,9 @@ class LoginService
         $expectedSecret = env('IAO_API_SECRET');
         if (empty($this->submitted->apiSecret) || $this->submitted->apiSecret != $expectedSecret ) {
             return $this->fail(-98,
-                "Invalid API Secret: expected '{$expectedSecret}', got '{$this->submitted->apiSecret}'");
+                "Invalid API Secret: expected '{$expectedSecret}', got '{$this->submitted->apiSecret}'",
+                "Invalid server credentials. Please delete app storage and reinstall the app."
+            );
         }
         return true;
     }
@@ -112,11 +116,16 @@ class LoginService
     public function checkWpUserLogin($failureCode = -97) : bool
     {
         if (empty($this->submitted->wp_user_login)) {
-            return $this->fail($failureCode, "UID (wp_user_login) not submitted or empty.");
+            return $this->fail($failureCode,
+                "UID (wp_user_login) not submitted or empty.",
+                "Member ID is required."
+            );
         }
         if ($this->getLaravelUser() == null) {
             return $this->fail($failureCode,
-                "UID (wp_user_login) {$this->submitted->wp_user_login} not found in Laravel users table");
+                "UID (wp_user_login) {$this->submitted->wp_user_login} not found in Laravel users table",
+                "Member ID not found."
+            );
         }
         return true;
     }
@@ -126,7 +135,9 @@ class LoginService
         $user = $this->getLaravelUser();
         if (empty($this->submitted->user_hash) || $user?->user_hash != $this->submitted->user_hash) {
             return $this->fail(-97, "Invalid hash for user '{$user?->id}': "
-                . "submitted UserHash '{$this->submitted->user_hash}' found user_hash '{$user?->user_hash}'");
+                . "submitted UserHash '{$this->submitted->user_hash}' found user_hash '{$user?->user_hash}'",
+                "Invalid credentials. Please log in again using your Membership PIN."
+            );
         }
         return true;
     }
@@ -150,29 +161,41 @@ class LoginService
             return true;
         }
         return $this->fail(ApiResponse::RESULT_UNAUTHORIZED,
-            "User '{$larUser?->wp_user_id}' is not flagged with meta mobile_login_allowed.");
+            "User '{$larUser?->wp_user_id}' is not flagged with meta mobile_login_allowed.",
+            "You are not currently eligible to use this app. Please contact the IAO."
+        );
     }
 
     public function checkPassword($failureCode = -97) : bool
     {
         if (empty($this->submitted->passwordOrPin)) {
-            return $this->fail($failureCode, "Password or PIN not submitted or empty.");
+            return $this->fail($failureCode,
+                "Password or PIN not submitted or empty.",
+                "Password or PIN not submitted or empty."
+            );
         }
         $user = $this->getLaravelUser();
         $wpUser = WpUser::find($user->wp_user_id);
         if ($wpUser == null) {
-            return $this->fail($failureCode, "User not found when checking password.");
+            return $this->fail($failureCode,
+                "User not found when checking password.",
+                "Member ID not found."
+            );
         }
         if (str_starts_with($wpUser->user_pass, '$P$')) { //iaortho.org seems to always use this
             $hasher = new PasswordHash(8, true);
             if (!$hasher->CheckPassword($this->submitted->passwordOrPin, $wpUser->user_pass)) {
                 return $this->fail($failureCode,
-                    "PHPass: Invalid password for user '{$wpUser->user_login}'");
+                    "PHPass: Invalid password for user '{$wpUser->user_login}'",
+                    "Password is incorrect."
+                );
             }
         } else { //this is not tested, we're duplicated iaortho.org WP functionality here
             if (!password_verify($this->submitted->passwordOrPin, $wpUser?->user_pass)) {
                 return $this->fail($failureCode,
-                    "password_verify: Invalid password for user '{$wpUser?->user_login}'");
+                    "password_verify: Invalid password for user '{$wpUser?->user_login}'",
+                    "Password is incorrect."
+                );
             }
         }
 
@@ -182,21 +205,27 @@ class LoginService
     public function checkPin($failureCode = -96) : bool
     {
         if (empty($this->submitted->passwordOrPin)) {
-            return $this->fail(-1, "Password or PIN (PWKey) not submitted or empty.");
+            return $this->fail(-1,
+                "Password or PIN (PWKey) not submitted or empty.",
+                "Password or PIN is required."
+            );
         }
         $user = $this->getLaravelUser();
         $wpUser = WpUser::find($user->wp_user_id);
         if ($wpUser == null) {
-            return $this->fail(ApiResponse::RESULT_SERVER_ERROR, "No IAOrtho data found for user.");
+            return $this->fail(ApiResponse::RESULT_SERVER_ERROR,
+                "No IAOrtho data found for user.",
+                "iaortho.org member account not found."
+            );
         }
         $hashedPin = $wpUser->getMeta('default_pin');
         if ($hashedPin == null) {
-            return $this->fail(-1, "No pin found for user.");
+            return $this->fail(-1, "No pin found for user.", "Invalid PIN.");
         }
 
-        //Warning: this works because my local laradock environment and iaortho.org happen to use the smae hashing algorithm
+        //Warning: this works because my local laradock environment and iaortho.org happen to use the same hashing algorithm
         if (!password_verify($this->submitted->passwordOrPin, $hashedPin)) {
-            return $this->fail(-1, "Invalid password or pin.");
+            return $this->fail(-1, "Invalid password or pin.", "Invalid password or PIN.");
         }
         return true;
     }
@@ -214,8 +243,11 @@ class LoginService
     {
         $user = $this->getLaravelUser();
         if (empty($this->submitted->device_id) || $user?->device_id != $this->submitted->device_id) {
-            return $this->fail(-97, "Invalid device ID for user '{$user?->id}': "
-                . "submitted DID '{$this->submitted->device_id}' found device_id '{$user?->device_id}'");
+            return $this->fail(-97,
+                "Invalid device ID for user '{$user?->id}': "
+                . "submitted DID '{$this->submitted->device_id}' found device_id '{$user?->device_id}'",
+                "Your app account is associated with a different mobile device. Please log in with your PIN"
+            );
         }
         return true;
     }
@@ -226,18 +258,26 @@ class LoginService
             $failureCode = 97;
         }
         if (empty($this->submitted->wp_user_login)) {
-            return $this->fail($failureCode, "UID (wp_user_login) not submitted or empty.");
+            return $this->fail($failureCode,
+                "UID (wp_user_login) not submitted or empty.",
+                "Member ID is required."
+            );
         }
         if ($this->getLaravelUser() == null) {
             $wpUser = WpUser::where('user_login', $this->submitted->wp_user_login)->first();
             if ($wpUser == null) {
-                return $this->fail($failureCode, "UID (user_login) not found in either Laravel or WordPress.");
+                return $this->fail($failureCode,
+                    "UID (user_login) not found in either Laravel or WordPress.",
+                    "iaortho.org member account not found."
+                );
             }
             $user = $this->createUserFromWordPress($wpUser);
             if ($user == null) {
                 return $this->fail(ApiResponse::RESULT_SERVER_ERROR,
                     "Found valid user data in WordPress but failed to create Laravel user. " .
-                    "This shouldn't happen.");
+                    "This shouldn't happen.",
+                    "Error creating your account. Please contact the IAO."
+                );
             }
             $this->larUser = $user;
         }
@@ -281,12 +321,18 @@ class LoginService
     {
         $user = $this->getLaravelUser();
         if ($user == null) {
-            $this->fail(ApiResponse::RESULT_SERVER_ERROR, "No user to log in.");
+            $this->fail(ApiResponse::RESULT_SERVER_ERROR,
+                "No user to log in.",
+                "Login failed. Please contact the IAO."
+            );
             return null;
         }
         if ($byPassword) {
             if (empty($this->submitted->device_id)) {
-                $this->fail(-1, "No device ID submitted with successful login.");
+                $this->fail(-1,
+                    "No device ID submitted with successful login.",
+                    "App did not submit all required credentials. Please clear app storage and reinstall the app."
+                );
                 return null;
             }
             $user->device_id = $this->submitted->device_id;
@@ -297,7 +343,9 @@ class LoginService
 
         if (!$user->save()) {
             $this->fail(ApiResponse::RESULT_SERVER_ERROR,
-                "Failed to update user after successful login.");
+                "Failed to update user after successful login.",
+                "Error creating your account. Please contact the IAO."
+            );
             return null;
         }
         return $user;
@@ -307,12 +355,18 @@ class LoginService
     {
         $larUser = $this->getLaravelUser();
         if ($larUser == null) {
-            $this->fail(ApiResponse::RESULT_SERVER_ERROR, "No user to log in.");
+            $this->fail(ApiResponse::RESULT_SERVER_ERROR,
+                "No user to log in.",
+                "Login failed. Please contact the IAO."
+            );
             return null;
         }
         $wpUser = WpUser::find($larUser->wp_user_id);
         if ($wpUser == null) {
-            $this->fail(ApiResponse::RESULT_SERVER_ERROR, "User not found in WordPress.");
+            $this->fail(ApiResponse::RESULT_SERVER_ERROR,
+                "User not found in WordPress.",
+                "iaortho.org member account not found."
+            );
             return null;
         }
 
@@ -340,7 +394,10 @@ class LoginService
         $wpUser->user_pass = $hasher->HashPassword($newPassword);
 
         if (!$wpUser->save()) {
-            $this->fail(ApiResponse::RESULT_SERVER_ERROR, "Failed to save new user password.");
+            $this->fail(ApiResponse::RESULT_SERVER_ERROR,
+                "Failed to save new user password.",
+                "Failed to update password. Please contact the IAO."
+            );
             return null;
         }
 
