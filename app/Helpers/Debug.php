@@ -7,7 +7,8 @@ class Debug
 {
     public static function isOn() : bool
     {
-        return config('APP_DEBUG');
+        //config isn't reliably updated here. Just change it in code
+        return false;
     }
 
     public static function log($message)
