@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class Chat extends Model
 {
@@ -115,6 +116,11 @@ class Chat extends Model
 
     public function saveSectionsByName($newSectionNames) : Chat
     {
+        /*
+        Log::info("called saveSectionsByName with newSectionNames...");
+        Log::info(json_encode($newSectionNames));
+        */
+
         DB::beginTransaction();
         try {
             //convert mixed arg into a Collection of Section models, and get current (old) Section models
@@ -125,6 +131,12 @@ class Chat extends Model
             } else if (is_array($newSectionNames)) {
                 $newSectionNames = collect($newSectionNames);
             }
+            $newSectionNames = $newSectionNames->filter();
+            /*
+            Log::info("after sanitizing, newSectionNames = ...");
+            Log::info(json_encode($newSectionNames));
+            */
+
             $oldSections = $this->sections;
             $newSections = collect();
             foreach ($newSectionNames as $newSectionName) {
@@ -153,6 +165,13 @@ class Chat extends Model
                     }
                 }
             });
+
+            /*
+            Log::info("sectionsToRemove = ...");
+            Log::info(json_encode($sectionsToRemove));
+            */
+
+
             //remove sections
             $sectionIdsToRemove = $sectionsToRemove->pluck('id')->values();
             $this->chatSections->filter(function ($chatSection) use ($sectionIdsToRemove) {
@@ -167,6 +186,12 @@ class Chat extends Model
             $sectionsToAdd = $newSections->filter(function ($section) use ($union) {
                 return $union->firstWhere('id', $section->id) == null;
             });
+
+            /*
+            Log::info("sectionsToAdd = ...");
+            Log::info(json_encode($sectionsToAdd));
+            */
+
             $chatterIdsToAdd = collect();
             foreach ($sectionsToAdd as $sectionToAdd) {
                 $chatterIdsToAdd = $chatterIdsToAdd->concat($sectionToAdd->chatters->pluck('id')->values());
@@ -183,6 +208,13 @@ class Chat extends Model
             DB::rollBack();
             throw $ex;
         }
+
+        /*
+        $this->load("sections");
+        $this->load("chatSections");
+        Log::info("sections count at end of saveSectionsByName : " . $this->chatSections->count() );
+        */
+
         return $this;
     }
 }
