@@ -7,8 +7,7 @@ class Debug
 {
     public static function isOn() : bool
     {
-        //todo
-        return true;
+        return config('APP_DEBUG');
     }
 
     public static function log($message)
