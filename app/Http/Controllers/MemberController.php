@@ -16,8 +16,6 @@ class MemberController extends Controller
 {
     public function readMembDir(MemberSearchRequest $request, WpUserRoleService $roleService)
     {
-        Log::info("called readMembDir");
-
         $limit = $request->resultsPerPage();
         $offset = $request->get('PAGE', 0) * $limit;
 
@@ -72,12 +70,7 @@ class MemberController extends Controller
                 });
             }
         }
-
-        Log::info("About to trigger the exception");
-
         $members = $query->get();
-
-        Log::info("That should have been it");
 
         if ($members->count() < 1) {
             return new ApiResponse(2);

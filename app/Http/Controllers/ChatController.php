@@ -93,6 +93,7 @@ class ChatController extends Controller
                 title: $request->input("title"),
                 chat_type: 'case',
                 owner_chatter_id: $request->getChatter()->id,
+                is_anonymous: boolval($request->input("is_anonymous", false)),
             );
 
             //create the first message (intended to be a description of the case)
@@ -255,7 +256,30 @@ class ChatController extends Controller
             $participantsToRemoveQuery->whereNotIn('chatter_id', $chattersAdded->pluck('id')->values());
         }
         $participantsToRemove = $participantsToRemoveQuery->get();
+
+        //we need to go from chatters to wpUsers by way of iao_member_id, so we can find out which members
+        //aren't flagged visible.
+        $memberIdsToRemove = collect();
         foreach ($participantsToRemove as $participant) {
+            $member_id = $participant->chatter?->iao_member_id;
+            if (!empty($member_id)) {
+                $memberIdsToRemove->push($participant->chatter?->iao_member_id);
+            }
+        }
+        $wpUsersToRemove = collect();
+        if ($memberIdsToRemove->count() > 0) {
+            $wpUsersToRemove = WpUser::whereIn('user_login', $memberIdsToRemove)->chatAllowed()->get();
+        }
+        foreach ($participantsToRemove as $participant) {
+            //If a member isn't flagged visible, don't interpret its absence in the submission as intent to delete it.
+            $member_id = $participant->chatter?->iao_member_id;
+            if (!empty($member_id)) {
+                $wpUser = $wpUsersToRemove->firstWhere('user_login', $member_id);
+                if ($wpUser != null && !$wpUser->isVisible()) {
+                    continue;
+                }
+            }
+
             if (!$participant->intentionalDelete()) {  //soft delete
                 throw new ChatException("Failed to remove at least one member from chat.", 500);
             }

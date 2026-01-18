@@ -11,6 +11,7 @@ class CaseCreateRequest extends ChatRequest
         return [
             'title' => 'required|string|min:1|max:255',
             'description' => 'required|string|min:1|max:255',
+            'is_anonymous' => 'boolean',
         ];
     }
 }

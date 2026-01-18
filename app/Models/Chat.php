@@ -18,7 +18,7 @@ class Chat extends Model
 
     const CHAT_TYPES = ['public', 'private', 'group', 'referral', 'case'];
 
-    protected $fillable = [ 'title', 'chat_type', 'owner_chatter_id', ];
+    protected $fillable = [ 'title', 'chat_type', 'owner_chatter_id', 'is_anonymous', ];
 
     public function owner() : BelongsTo
     {
@@ -92,12 +92,13 @@ class Chat extends Model
         return $this->chat_type == 'case' || $this->chat_type == 'referral';
     }
 
-    public static function createChat($title, $chat_type, $owner_chatter_id) : Chat
+    public static function createChat($title, $chat_type, $owner_chatter_id, bool $is_anonymous = false) : Chat
     {
         $chat = new Chat();
         $chat->title = trim($title);
         $chat->chat_type = $chat_type;
         $chat->owner_chatter_id = $owner_chatter_id;
+        $chat->is_anonymous = $is_anonymous;
 
         if (!$chat->save()) {
             throw new \Exception("Failed to create chat.", 500);

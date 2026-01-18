@@ -19,6 +19,7 @@ use App\Models\WpUser;
 use App\Services\WpUserRoleService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ChatterController extends Controller
 {

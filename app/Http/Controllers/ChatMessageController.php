@@ -23,6 +23,9 @@ class ChatMessageController extends Controller
     {
         $chat = $request->getParticipatingChatOrFail($chat_id);
         $messages = $chat->messages()->with('chatter')->with('attachments')->get();
+        foreach ($messages as $message) {
+            $message->setRelation('chat', $chat);   //need this to determine if the message needs to be anonymous
+        }
         return ChatMessageResource::collection($messages);
     }
 
@@ -67,6 +70,7 @@ class ChatMessageController extends Controller
                 ]
             );
         }
+        $message->setRelation('chat', $chat); //need this to determine if the message needs to be anonymous
         return new ChatMessageResource($message);
     }
 
@@ -92,8 +96,6 @@ class ChatMessageController extends Controller
         $file->move($uploadToDir, $newName);
 
         $url = url("uploads/{$newName}");
-
-        Log::info("url = {$url}");
 
         $attachment = new Attachment([
             'chat_message_id' => $message_id,
@@ -136,7 +138,7 @@ class ChatMessageController extends Controller
             ]
         );
 
-        //TODO still not sure what's supposed to be returned on deletion but I doubt the FE cares
+        $message->setRelation('chat', $chat); //need this to determine if the message needs to be anonymous
         return new ChatMessageResource($message);
     }
 
