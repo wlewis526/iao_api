@@ -69,6 +69,7 @@ class ChatController extends Controller
                 title: $request->input("title"),
                 chat_type: $request->input("type"),
                 owner_chatter_id: $request->getChatter()->id,
+                is_anonymous: boolval($request->input("is_anonymous", false)),
             );
 
             if ($chat->hasSpecialFirstMessage()) {

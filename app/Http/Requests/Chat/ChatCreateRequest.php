@@ -13,6 +13,7 @@ class ChatCreateRequest extends ChatRequest
                     return $value !== 'public';
                 })),
             'description' => 'required_if:type,case,referral|string|min:1|max:255',
+            'is_anonymous' => 'boolean',
         ];
     }
 }
