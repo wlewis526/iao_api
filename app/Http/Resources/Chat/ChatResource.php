@@ -36,6 +36,7 @@ class ChatResource extends JsonResource
             'type' => $this->chat_type,
             'created_by' => $isAnonAndNotOwner ? null : $this->owner_chatter_id,
             'created_at' => $this->created_at,
+            'is_anonymous' => $this->is_anonymous,
             'is_deleted' => intval($this->deleted_at != null),
             'created_by_name' => $this->whenLoaded('owner', function () use ($isAnonAndOwner) {
                 if ($isAnonAndOwner) {
