@@ -6,6 +6,7 @@ use App\Models\Chatter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 /*
  * For cases the value of 'type' will change from 'public' to 'case', but I don't see anywhere on the FE it would matter
@@ -25,7 +26,7 @@ class ChatResource extends JsonResource
             } else if ($owner->user_id == Auth::user()->id) {
                 $isAnonAndOwner = true;
             } else {
-                $isAnonAndOwner = true;
+                $isAnonAndNotOwner = true;
             }
         }
 

@@ -34,7 +34,6 @@ class IaoLoginController extends Controller
 
             if ($user = $service->finalizeLogin(true)) {
                 Auth::setUser($user);
-                //TODO: is "member id" the same as user login?
                 return new ApiResponse(2,
                     [ 'UserHash' => $user->user_hash, 'MID' => $user->wp_user_login ]);
             }
