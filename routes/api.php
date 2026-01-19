@@ -48,7 +48,7 @@ Route::prefix('v1')->group(function() {
 
 Route::prefix('chatsrv')->group(function() {
 
-    Route::post('guest/referral', [ChatController::class, 'guestReferral']);
+    Route::post('guest/referral', [ChatController::class, 'createGuestReferral']);
 
     Route::group(['middleware' => [ LoggedInMiddleware::class ]], function () {
 

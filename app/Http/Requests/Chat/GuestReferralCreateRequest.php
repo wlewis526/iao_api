@@ -4,6 +4,10 @@ namespace App\Http\Requests\Chat;
 //like ChatCreateRequest, but we don't require a type because it's always 'case'
 class GuestReferralCreateRequest extends ChatRequest
 {
+    public function authorize(): bool
+    {
+        return true;    //allowed without login
+    }
     public function additionalRules() : array
     {
         return [

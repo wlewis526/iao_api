@@ -143,7 +143,7 @@ class ChatController extends Controller
             $firstMessage->saveOrFail();
 
             $referToWpUser = WpUser::where('user_email', $request->input('refer_to_email', ''))
-                ->chatAllowed()->get();
+                ->chatAllowed()->first();
 
             $referToChatter = Chatter::firstOrCreateFor($referToWpUser);
             if ($referToChatter != null) {

@@ -22,8 +22,8 @@ class ChatMessageResource extends JsonResource
             'message' => $this->message,
             'created_at' => $this->created_at,
             'is_deleted' => intval($this->deleted_at != null),
-            'name' => $this->whenLoaded('chatter', $isAnon ? "Anonymous" : $this->chatter->name),
-            'email' => $this->whenLoaded('chatter', $isAnon ? "anonymous@no-email.com" : $this->chatter->email),
+            'name' => $this->whenLoaded('chatter', $isAnon ? "Anonymous" : ($this->chatter?->name ?? "")),
+            'email' => $this->whenLoaded('chatter', $isAnon ? "anonymous@no-email.com" : ($this->chatter->email ?? "")),
             'attachments' => $this->whenLoaded('attachments', AttachmentResource::collection($this->attachments)),
         ];
     }
