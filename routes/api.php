@@ -48,6 +48,8 @@ Route::prefix('v1')->group(function() {
 
 Route::prefix('chatsrv')->group(function() {
 
+    Route::post('guest/referral', [ChatController::class, 'guestReferral']);
+
     Route::group(['middleware' => [ LoggedInMiddleware::class ]], function () {
 
         Route::prefix('user')->group(function () {

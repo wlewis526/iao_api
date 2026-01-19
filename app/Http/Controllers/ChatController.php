@@ -13,6 +13,7 @@ use App\Http\Requests\Chat\ChatSetChattersByEmailRequest;
 use App\Http\Requests\Chat\ChatByTypeRequest;
 use App\Http\Requests\Chat\ChatCreateRequest;
 use App\Http\Requests\Chat\ChatRequest;
+use App\Http\Requests\Chat\GuestReferralCreateRequest;
 use App\Http\Resources\Chat\ChatResource;
 use App\Models\Chat;
 use App\Models\ChatMessage;
@@ -109,6 +110,54 @@ class ChatController extends Controller
         }
 
         //TODO: This does not exactly match output of old server but I think it's close enough
+        return new ChatResource($chat);
+    }
+
+    /*
+     * Referrals to a single user are allowed to be created without login from the Find A Dentist screen.
+     * We have to do everything in a single endpoint because the user might not be logged in in which case
+     * they won't have permission to edit the chat later.
+     * Note that it is possible to create one of these referrals while logged in, it's just not required.
+     */
+    public function createGuestReferral(GuestReferralCreateRequest $request)
+    {
+        try {
+            $ownerChatter = $request->getChatter();
+            $isAnonymous = boolval($request->input("is_anonymous", false));
+            if ($ownerChatter == null) {
+                $isAnonymous = true;
+            }
+
+            $chat = Chat::createChat(
+                title: $request->input("title"),
+                chat_type: 'referral',
+                owner_chatter_id: $ownerChatter?->id,
+                is_anonymous: $isAnonymous,
+            );
+
+            //create the first message (intended to be a description of the case)
+            $firstMessage = new ChatMessage();
+            $firstMessage->chat_id = $chat->id;
+            $firstMessage->chatter_id = $chat->owner_chatter_id;
+            $firstMessage->message = trim($request->input("description", ''));
+            $firstMessage->saveOrFail();
+
+            $referToWpUser = WpUser::where('user_email', $request->input('refer_to_email', ''))
+                ->chatAllowed()->get();
+
+            $referToChatter = Chatter::firstOrCreateFor($referToWpUser);
+            if ($referToChatter != null) {
+                ChatParticipant::assignIfNotPresent(
+                    chat_id: $chat->id,
+                    chatter_id: $referToChatter->id,
+                    intentional: true
+                );
+            }
+
+        } catch (\Exception $ex) {
+            throw new ChatException($ex->getMessage(), $ex->getCode(), $ex);
+        }
+
         return new ChatResource($chat);
     }
 
