@@ -103,14 +103,16 @@ class Chat extends Model
         if (!$chat->save()) {
             throw new \Exception("Failed to create chat.", 500);
         }
-        $participant = new ChatParticipant([
-            'chat_id' => $chat->id,
-            'chatter_id' => $owner_chatter_id,
-            'intentional' => true,
-        ]);
-        if (!$participant->save()) {
-            $chat->delete();
-            throw new \Exception("Failed to assign chat user to newly created chat.", 500);
+        if ($owner_chatter_id > 0) {
+            $participant = new ChatParticipant([
+                'chat_id' => $chat->id,
+                'chatter_id' => $owner_chatter_id,
+                'intentional' => true,
+            ]);
+            if (!$participant->save()) {
+                $chat->delete();
+                throw new \Exception("Failed to assign chat user to newly created chat.", 500);
+            }
         }
         return $chat;
     }
