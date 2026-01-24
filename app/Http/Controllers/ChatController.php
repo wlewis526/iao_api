@@ -179,8 +179,8 @@ class ChatController extends Controller
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
         $pushNoti->send(
             recipients: $chatters,
-            title: "Ortho - ". ucfirst($chatOrCase) ." Deleted",
-            body: "Delete " . ucfirst($chatOrCase),
+            title: "IAO - ". ucfirst($chatOrCase) ." Deleted",
+            body: "" . $chat->title . " has been deleted",
             notiType: "delete_{$chatOrCase}",
             args: [
                 "{$chatOrCase}Id" => $chat->id,
@@ -217,13 +217,10 @@ class ChatController extends Controller
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
         $pushNoti->send(
             recipients: $recipients,
-            title: "Ortho - New " . ucfirst($chatOrCase),
-            body: "Added to {$chatOrCase}",
+            title: "IAO - New " . ucfirst($chatOrCase),
+            body: $chat->title,
             notiType: "new_{$chatOrCase}",
-            args: [
-                "{$chatOrCase}Id" => $chat->id,
-                "{$chatOrCase}_id" => $chat->id,
-            ]
+            args: $pushNoti->chatArgs($chat),
         );
 
         return response()->json(['message' => 'User added to chat.']);
@@ -338,25 +335,19 @@ class ChatController extends Controller
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
         $pushNoti->send(
             recipients: $chattersAdded,
-            title: "Ortho - New " . ucfirst($chatOrCase),
-            body: "Added to {$chatOrCase}",
+            title: "IAO - New " . ucfirst($chatOrCase),
+            body: "You have been added to " . $chat->title,
             notiType: "new_{$chatOrCase}",
-            args: [
-                "{$chatOrCase}Id" => $chat->id,
-                "{$chatOrCase}_id" => $chat->id,
-            ]
+            args: $pushNoti->chatArgs($chat),
         );
 
         $recipientsRemoved = $participantsToRemove->pluck('chatter')->values();
         $pushNoti->send(
             recipients: $recipientsRemoved,
-            title: "Ortho - Removed from " . ucfirst($chatOrCase),
-            body: "Removed from {$chatOrCase}",
+            title: "IAO - Removed from " . ucfirst($chatOrCase),
+            body: "You have been removed from " . $chat->title,
             notiType: "delete_{$chatOrCase}",
-            args: [
-                "{$chatOrCase}Id" => $chat->id,
-                "{$chatOrCase}_id" => $chat->id,
-            ]
+            args: $pushNoti->chatArgs($chat),
         );
 
         return response()->json(['message' => 'Chat members updated.']);
@@ -401,8 +392,8 @@ class ChatController extends Controller
             $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
             $pushNoti->send(
                 recipients: collect([$participant->chatter]),
-                title: "Ortho - Removed from " . ucfirst($chatOrCase),
-                body: "Removed from {$chatOrCase}",
+                title: "IAO - Removed from " . ucfirst($chatOrCase),
+                body: "You have been removed from " . $chat->title,
                 notiType: "delete_{$chatOrCase}",
                 args: [
                     "{$chatOrCase}Id" => $chat->id,

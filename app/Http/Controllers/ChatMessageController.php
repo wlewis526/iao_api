@@ -14,6 +14,7 @@ use App\Http\Resources\Chat\ChatMessageResource;
 use App\Models\Attachment;
 use App\Models\ChatMessage;
 use App\Services\PushNotiService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -44,30 +45,29 @@ class ChatMessageController extends Controller
 
         $recipients = $chat->chatters()->get();
 
+        if ($chat->is_anonymous && $chat->owner_chatter_id == Auth::user()?->chatter?->id) {
+            $notiTitle = "Anonymous";
+        } else {
+            $notiTitle = Auth::user()->name;
+        }
+        if ($chat->chat_type != "private") {
+            $notiTitle .= " - " . $chat->title;
+        }
         if ($chat->chat_type == "case") {
             $pushNoti->send(
                 recipients: $recipients,
-                title: "Ortho - New Message Received",
-                body: $chat->title,
+                title: $notiTitle,
+                body: $message->message,
                 notiType: "new_case_message",
-                args: [
-                    'caseId' => $message->chat_id,
-                    'case_id' => $message->chat_id,
-                    'case_title' => $chat->title,
-                ]
+                args: $pushNoti->chatArgs($chat),
             );
         } else {
             $pushNoti->send(
                 recipients: $recipients,
-                title: $chat->chat_type == "public" ? "Ortho - Public Message" : "Ortho - Chat Message",
+                title: $notiTitle,
                 body: $text,
                 notiType: $chat->chat_type == "public" ? "new_public_message" : "new_chat_message",
-                args: [
-                    'chatId' => $message->chat_id,
-                    'chat_id' => $message->chat_id,
-                    'chat_type' => $chat->chat_type,
-                    'chat_title' => $chat->title,
-                ]
+                args: $pushNoti->chatArgs($chat),
             );
         }
         $message->setRelation('chat', $chat); //need this to determine if the message needs to be anonymous
@@ -127,8 +127,8 @@ class ChatMessageController extends Controller
         $chatCaseOrPublic = $chat->chat_type == "public" ? "public" : $chatOrCase;
         $pushNoti->send(
             recipients: $chat->chatters()->get(),
-            title: "Ortho - " . ucfirst($chatCaseOrPublic) . " Message Deleted",
-            body: "Delete " . ucfirst($chatCaseOrPublic) . " Message",
+            title: "IAO - " . ucfirst($chatCaseOrPublic) . " Message Deleted",
+            body: "Message deleted from " . $chat->title,
             notiType: "delete_{$chatCaseOrPublic}_message",
             args: [
                 "{$chatOrCase}Id" => $message->chat_id,

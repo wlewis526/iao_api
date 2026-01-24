@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
 
+use App\Models\Chat;
 use App\Models\Chatter;
 use Illuminate\Support\Facades\Log;
 use Kreait\Firebase;
@@ -24,6 +25,20 @@ class PushNotiService
         return $recipients->map(function ($recipient) {
             return ($recipient instanceof Chatter) ? ($recipient->firebase_token ?? null) : ($recipient ?? null);
         })->values();
+    }
+
+    public function chatArgs(Chat|null $chat) : array
+    {
+        if ($chat == null) {
+            return [];
+        }
+        $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
+        return [
+            "{$chatOrCase}Id" => $chat->id,
+            "{$chatOrCase}_id" => $chat->id,
+            "{$chatOrCase}_title" => $chat->title,
+            "chat_type" => $chat->chat_type,
+        ];
     }
 
     //recipients is either a collection of Chatters or a collection of string firebase_tokens.
