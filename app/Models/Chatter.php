@@ -143,10 +143,15 @@ class Chatter extends Model
 
     public function saveFirebaseToken(string $firebase_token) : Chatter
     {
+        if (empty($firebase_token)) {
+            $firebase_token = null;
+        }
         //ok, finally, update the firebase token, the one thing we trust from the frontend
         $this->firebase_token = $firebase_token;
 
-        $othersWithToken = Chatter::where('firebase_token', $firebase_token)->where('id', '<>', $this->id)->get();
+        $othersWithToken = $firebase_token == null
+            ? collect()
+            : Chatter::where('firebase_token', $firebase_token)->where('id', '<>', $this->id)->get();
 
         DB::beginTransaction();
         try {

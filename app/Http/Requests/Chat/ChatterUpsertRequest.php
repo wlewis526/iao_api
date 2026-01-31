@@ -12,7 +12,7 @@ class ChatterUpsertRequest extends ChatRequest
     public function additionalRules(): array
     {
         return [
-            'firebase_token' => 'required|string|min:1',
+            'firebase_token' => 'nullable|string',
             'name' => 'required|string|min:1',
             'email' => 'required|email',
         ];
