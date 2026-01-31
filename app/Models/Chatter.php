@@ -141,7 +141,7 @@ class Chatter extends Model
         return empty($memberId);
     }
 
-    public function saveFirebaseToken(string $firebase_token) : Chatter
+    public function saveFirebaseToken(string|null $firebase_token) : Chatter
     {
         if (empty($firebase_token)) {
             $firebase_token = null;
