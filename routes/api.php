@@ -74,6 +74,7 @@ Route::prefix('chatsrv')->group(function() {
                 //yes chat is doubled up here, /chat/chat/{chat_id}/messages
             Route::get('chat/{chat_id}/messages', [ChatMessageController::class, 'index']);
             Route::post('chat/{chat_id}/messages', [ChatMessageController::class, 'create']);
+            Route::post('chat/{chat_id}/with-attachments', [ChatMessageController::class, 'createWithAttachments']);
             Route::post('message/{message_id}/attachments', [ChatMessageController::class, 'uploadAttachment']);
             Route::delete('chat/{chat_id}/messages/{message_id}', [ChatMessageController::class, 'delete']);
 

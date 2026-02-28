@@ -2,7 +2,9 @@
 namespace App\Services;
 
 use App\Models\Chat;
+use App\Models\ChatMessage;
 use App\Models\Chatter;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Kreait\Firebase;
 use Kreait\Firebase\Exception\FirebaseException;
@@ -120,4 +122,36 @@ class PushNotiService
         //Log::info("PushNotiService send() results : " . json_encode($counts));
         return $counts;
     }
+
+    public function notifyNewMessage(Chat $chat, ChatMessage $message)
+    {
+        $recipients = $chat->chatters()->get();
+
+        if ($chat->is_anonymous && $chat->owner_chatter_id == Auth::user()?->chatter?->id) {
+            $notiTitle = "Anonymous";
+        } else {
+            $notiTitle = Auth::user()->name;
+        }
+        if ($chat->chat_type != "private") {
+            $notiTitle .= " - " . $chat->title;
+        }
+        if ($chat->chat_type == "case") {
+            $this->send(
+                recipients: $recipients,
+                title: $notiTitle,
+                body: $message->message,
+                notiType: "new_case_message",
+                args: $this->chatArgs($chat),
+            );
+        } else {
+            $this->send(
+                recipients: $recipients,
+                title: $notiTitle,
+                body: $message->message,
+                notiType: $chat->chat_type == "public" ? "new_public_message" : "new_chat_message",
+                args: $this->chatArgs($chat),
+            );
+        }
+    }
+
 }

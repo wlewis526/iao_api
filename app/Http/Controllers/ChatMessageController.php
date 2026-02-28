@@ -9,10 +9,12 @@ use App\Exceptions\ChatException;
 use App\Http\Requests\Chat\AttachmentCreateRequest;
 use App\Http\Requests\Chat\CaseUpdateFirstMessageRequest;
 use App\Http\Requests\Chat\ChatMessageCreateRequest;
+use App\Http\Requests\Chat\ChatMessageWithAttachmentsCreateRequest;
 use App\Http\Requests\Chat\ChatRequest;
 use App\Http\Resources\Chat\ChatMessageResource;
 use App\Models\Attachment;
 use App\Models\ChatMessage;
+use App\Services\AttachmentService;
 use App\Services\PushNotiService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -34,68 +36,83 @@ class ChatMessageController extends Controller
     {
         $chat = $request->getParticipatingChatOrFail($chat_id);
         $text = trim($request->input('message'));
+
         $message = new ChatMessage([
             'chat_id' => $chat_id,
             'chatter_id' => $request->getChatter()->id,
             'message' => $text,
+            'sequence_order' => $request->input('sequence_order', 0),
+            'quoted_id' => $request->input('quoted_id'),
+            'quoted_name' => $request->input('quoted_name'),
+            'quoted_text' => $request->input('quoted_text'),
         ]);
         if (!$message->save()) {
             throw new ChatException("Failed to save message.", 500);
         }
-
-        $recipients = $chat->chatters()->get();
-
-        if ($chat->is_anonymous && $chat->owner_chatter_id == Auth::user()?->chatter?->id) {
-            $notiTitle = "Anonymous";
-        } else {
-            $notiTitle = Auth::user()->name;
-        }
-        if ($chat->chat_type != "private") {
-            $notiTitle .= " - " . $chat->title;
-        }
-        if ($chat->chat_type == "case") {
-            $pushNoti->send(
-                recipients: $recipients,
-                title: $notiTitle,
-                body: $message->message,
-                notiType: "new_case_message",
-                args: $pushNoti->chatArgs($chat),
-            );
-        } else {
-            $pushNoti->send(
-                recipients: $recipients,
-                title: $notiTitle,
-                body: $text,
-                notiType: $chat->chat_type == "public" ? "new_public_message" : "new_chat_message",
-                args: $pushNoti->chatArgs($chat),
-            );
-        }
         $message->setRelation('chat', $chat); //need this to determine if the message needs to be anonymous
+        $pushNoti->notifyNewMessage($chat, $message);
         return new ChatMessageResource($message);
     }
 
-    public function uploadAttachment(AttachmentCreateRequest $request, $message_id)
-    {
+    public function createWithAttachments(
+        ChatMessageWithAttachmentsCreateRequest $request,
+        AttachmentService $attachmentSvc,
+        PushNotiService $pushNoti,
+        $chat_id
+    ) {
+        $chat = $request->getParticipatingChatOrFail($chat_id);
+        $text = trim($request->input('message'));
+        $chatter_id = $request->getChatter()->id;
+        $sequence_start  = $request->input('sequence_start', 0);
+        $messages = collect();
+
+        DB::beginTransaction();
+        try {
+            $files = $request->file('files');
+            for ($i = 0; $i < count($files); $i++) {
+                $message = new ChatMessage([
+                    'chat_id' => $chat_id,
+                    'chatter_id' => $chatter_id,
+                    'message' => $i == count($files) - 1 ? $text : "",
+                    'sequence_order' => $sequence_start + $i,
+                    'quoted_id' => $i == 0 ? $request->input('quoted_id') : null,
+                    'quoted_name' => $i == 0 ? $request->input('quoted_name') : null,
+                    'quoted_text' => $i == 0 ? $request->input('quoted_text') : null,
+                ]);
+                if (!$message->save()) {
+                    throw new ChatException("Failed to save message {$i}.", 500);
+                }
+                $url = $attachmentSvc->upload($files[$i]);
+                $attachment = new Attachment([
+                    'chat_message_id' => $message->id,
+                    'file_url' => $url,
+                ]);
+                if (!$attachment->save()) {
+                    throw new ChatException("Failed to save attachment {$i}.", 500);
+                }
+                $attachment->setRelation('message', $message);
+                $message->setRelation('chat', $chat);
+                $message->setRelation('attachments', collect([$attachment]));
+                $messages->add($message);
+            }
+            DB::commit();
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            throw $ex;
+        }
+        $pushNoti->notifyNewMessage($chat, $messages->last());
+
+        return ChatMessageResource::collection($messages);
+    }
+
+    public function uploadAttachment(
+        AttachmentCreateRequest $request, AttachmentService $attachmentSvc, $message_id
+    ) {
         $message = $request->getOwnedMessageOrFail($message_id);
             //not used, just checking that user is still in the chat
         $chat = $request->getParticipatingChatOrFail($message->chat_id);
 
-        $file = $request->file('file');
-
-        /*
-        Log::info("here's the file data we supposedly uploaded (type = " . gettype($file) . ")");
-        Log::info(json_encode($file));
-        if (!is_array($file && !is_null($file))) {
-            Log::info("class: " . get_class($file));
-        }
-        */
-
-        $newName = "" . time() . "_" . rand(1000000, 9999999) . "." . $file->getClientOriginalExtension();
-        $uploadToDir = public_path('uploads');
-        //Log::info("uploadToDir = {$uploadToDir}");
-        $file->move($uploadToDir, $newName);
-
-        $url = url("uploads/{$newName}");
+        $url = $attachmentSvc->upload($request->file('file'));
 
         $attachment = new Attachment([
             'chat_message_id' => $message_id,
