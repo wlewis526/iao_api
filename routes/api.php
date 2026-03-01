@@ -8,7 +8,7 @@ use App\Http\Controllers\IaoLoginController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
-// use App\Http\Controllers\TestController;
+use App\Http\Controllers\TestController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Middleware\LoggedInMiddleware;
 use Illuminate\Support\Facades\Route;
@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function() {
 
     $httpMethods = ['GET', 'POST', 'PATCH', 'PUT'];
-
-    //Route::match($httpMethods, 'test', [TestController::class, 'test']);
+    //todo don't let this into production
+    Route::match($httpMethods, 'debug-log', [TestController::class, 'debugLog']);
 
     Route::match($httpMethods, 'login',      [ IaoLoginController::class, 'login']);
     Route::match($httpMethods, 'setLogin',   [ IaoLoginController::class, 'setLogin']);

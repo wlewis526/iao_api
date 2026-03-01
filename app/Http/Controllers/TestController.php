@@ -8,21 +8,16 @@ use App\Models\Chatter;
 use App\Models\WpUser;
 use App\Services\PushNotiService;
 use App\Services\WpUserRoleService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
-//TODO delete me
+//TODO delete me and delete routes too
 class TestController extends Controller
 {
-    public function test()
+    public function debugLog(Request $request)
     {
-        $notiSvc = new PushNotiService();
-        //Jennifer Andressen Narr has a firebase token, Babics does not
-        $recipients = Chatter::whereIn('email', ['Drjenny@PRDental.com', 'drbabics@sbcglobal.net' ])->get();
-        //return response()->json($recipients);
-        $counts = $notiSvc->send($recipients, "New Chat Test", "Test - New Chat (Body)", "new_chat", [
-                'chatId' => 12345,  //this is not a real chat
-                'chat_id' => 12345,
-            ]);
-        return response()->json($counts);
+        Log::channel('fromfrontend')->info($request->input('message'));
+        return response()->json(['success' => 1]);
     }
 }

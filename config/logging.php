@@ -126,6 +126,10 @@ return [
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],
+        //todo only used by testing code that needs to be deleted; can delete this too when TestController::debugLog() is gone
+        'fromfrontend' => [
+            'path' => storage_path('logs/fromfrontend.log'),
+        ],
 
     ],
 
