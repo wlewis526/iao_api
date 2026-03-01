@@ -12,7 +12,7 @@ class ChatMessageWithAttachmentsCreateRequest extends ChatRequest
         return [
             'message' => 'required|string|min:1|max:255',
             'sequence_order' => 'nullable|integer|min:0',
-            'quoted_name' => 'required_with:quoted_text|string|max:255',
+            'quoted_name' => 'required_with:quoted_text|nullable|string|max:255',
             'quoted_text' => 'required_with:quoted_name|nullable|string|max:255',
             'files' => 'required|array',
             'files.*' => [

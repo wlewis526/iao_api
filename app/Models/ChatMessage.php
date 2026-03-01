@@ -11,7 +11,15 @@ class ChatMessage extends Model
     use SoftDeletes;
     const UPDATED_AT = null;
 
-    protected $fillable = [ 'chat_id', 'chatter_id', 'message', ];
+    protected $fillable = [
+        'chat_id',
+        'chatter_id',
+        'message',
+        'sequence_order',
+        'quoted_id',
+        'quoted_name',
+        'quoted_text',
+    ];
 
     public function chat() : BelongsTo
     {
