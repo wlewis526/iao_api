@@ -128,7 +128,10 @@ return [
         ],
         //todo only used by testing code that needs to be deleted; can delete this too when TestController::debugLog() is gone
         'fromfrontend' => [
+            'driver' => 'single',
             'path' => storage_path('logs/fromfrontend.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'replace_placeholders' => true,
         ],
 
     ],

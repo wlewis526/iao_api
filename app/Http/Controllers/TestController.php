@@ -17,7 +17,8 @@ class TestController extends Controller
 {
     public function debugLog(Request $request)
     {
-        Log::channel('fromfrontend')->info($request->input('message'));
+        $message = $request->input('message');
+        Log::channel('fromfrontend')->info($message);
         return response()->json(['success' => 1]);
     }
 }
