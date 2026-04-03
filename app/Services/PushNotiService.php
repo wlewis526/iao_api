@@ -127,6 +127,12 @@ class PushNotiService
     {
         $recipients = $chat->chatters()->get();
 
+        $senderId = $message->chatter_id !== null ? (string) $message->chatter_id : null;
+        $argsWithSender = array_merge($this->chatArgs($chat), array_filter([
+            'senderId' => $senderId,
+            'sender_id' => $senderId,
+        ], fn ($v) => $v !== null));
+
         if ($chat->is_anonymous && $chat->owner_chatter_id == Auth::user()?->chatter?->id) {
             $notiTitle = "Anonymous";
         } else {
@@ -141,7 +147,7 @@ class PushNotiService
                 title: $notiTitle,
                 body: $message->message,
                 notiType: "new_case_message",
-                args: $this->chatArgs($chat),
+                args: $argsWithSender,
             );
         } else {
             $this->send(
@@ -149,7 +155,7 @@ class PushNotiService
                 title: $notiTitle,
                 body: $message->message,
                 notiType: $chat->chat_type == "public" ? "new_public_message" : "new_chat_message",
-                args: $this->chatArgs($chat),
+                args: $argsWithSender,
             );
         }
     }
