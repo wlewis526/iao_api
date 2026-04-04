@@ -125,7 +125,8 @@ class PushNotiService
 
     public function notifyNewMessage(Chat $chat, ChatMessage $message)
     {
-        $recipients = $chat->chatters()->get();
+        $user_chatter_id = Auth::user()?->chatter?->id ?? 0;
+        $recipients = $chat->chatters()->where('id', '<>', $user_chatter_id)->get();
 
         if ($chat->is_anonymous && $chat->owner_chatter_id == Auth::user()?->chatter?->id) {
             $notiTitle = "Anonymous";
