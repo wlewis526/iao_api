@@ -143,7 +143,7 @@ class ChatMessageController extends Controller
         $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
         $chatCaseOrPublic = $chat->chat_type == "public" ? "public" : $chatOrCase;
         $pushNoti->send(
-            recipients: $chat->chatters()->where('id', '<>', Auth::user()?->chatter?->id ?? 0)->get(),
+            recipients: $chat->chatters()->where('chatters.id', '<>', Auth::user()?->chatter?->id ?? 0)->get(),
             title: "IAO - " . ucfirst($chatCaseOrPublic) . " Message Deleted",
             body: "Message deleted from " . $chat->title,
             notiType: "delete_{$chatCaseOrPublic}_message",
