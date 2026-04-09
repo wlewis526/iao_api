@@ -3,9 +3,11 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ApiResponse;
 use App\Helpers\ApiResponseMeta;
+use App\Models\WpUser;
 use App\Services\LoginService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class IaoLoginController extends Controller
 {
@@ -70,7 +72,6 @@ class IaoLoginController extends Controller
         if ($service->checkPasswordOrPin()) {
             if ($user = $service->savePassword()) {
                 Auth::setUser($user);
-                //TODO: is "member id" the same as user login?
                 return new ApiResponse(
                     new ApiResponseMeta(2, "pwd set and login success"),
                     [ 'UserHash' => $user->user_hash, 'MID' => $user->wp_user_login ]);
@@ -88,5 +89,21 @@ class IaoLoginController extends Controller
         $user->saveOrFail();
         Auth::logout();
         return new ApiResponse(1);
+    }
+
+    public function cancelMembership()
+    {
+        $wpUser = WpUser::current();
+        $wpUser->setMeta('mobile_login_allowed', 0)->saveOrFail();
+        $wpUser->setMeta('mobile_visible', 0)->saveOrFail();
+
+        $user = Auth::user();
+        $user->user_hash = null;
+        $user->device_id = null;
+        $user->saveOrFail();
+        Auth::logout();
+
+        return new ApiResponse(1);
+
     }
 }

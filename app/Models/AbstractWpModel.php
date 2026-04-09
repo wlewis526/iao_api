@@ -82,7 +82,7 @@ abstract class AbstractWpModel extends Model
         return true;
     }
 
-    public function setMeta($key, $value) : WpUserMeta
+    public function setMeta($key, $value)
     {
         if (!$this->exists()) {
             throw new ApiException("Cannot call setMeta() on a model that does not exist in the database.");

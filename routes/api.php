@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function() {
 
     $httpMethods = ['GET', 'POST', 'PATCH', 'PUT'];
-    //todo don't let this into production
-    Route::match($httpMethods, 'debug-log', [TestController::class, 'debugLog']);
+
+    //Route::match($httpMethods, 'debug-log', [TestController::class, 'debugLog']);
 
     Route::match($httpMethods, 'login',      [ IaoLoginController::class, 'login']);
     Route::match($httpMethods, 'setLogin',   [ IaoLoginController::class, 'setLogin']);
@@ -29,20 +29,21 @@ Route::prefix('v1')->group(function() {
 
     Route::group(['middleware' => [ LoggedInMiddleware::class ]], function () use ($httpMethods) {
 
-        Route::match($httpMethods, 'logout', [ IaoLoginController::class, 'logout' ]);
+        Route::match($httpMethods, 'logout',             [ IaoLoginController::class, 'logout' ]);
+        Route::match($httpMethods, 'cancelMembership',   [ IaoLoginController::class, 'cancelMembership' ]);
 
-        Route::match($httpMethods, 'readProfile',   [ ProfileController::class,      'readProfile' ]);
-        Route::match($httpMethods, 'setProfile',    [ ProfileController::class,      'setProfile' ]);
+        Route::match($httpMethods, 'readProfile',        [ ProfileController::class,      'readProfile' ]);
+        Route::match($httpMethods, 'setProfile',         [ ProfileController::class,      'setProfile' ]);
 
-        Route::match($httpMethods, 'readTransHist', [ TransactionController::class,  'readTransHist' ]);
+        Route::match($httpMethods, 'readTransHist',      [ TransactionController::class,  'readTransHist' ]);
 
-        Route::match($httpMethods, 'readCEHist',    [ ContinuingEdController::class, 'readCEHist' ]);
-        Route::match($httpMethods, 'submitCE',      [ ContinuingEdController::class, 'submitCE' ]);
+        Route::match($httpMethods, 'readCEHist',         [ ContinuingEdController::class, 'readCEHist' ]);
+        Route::match($httpMethods, 'submitCE',           [ ContinuingEdController::class, 'submitCE' ]);
 
-        Route::match($httpMethods, 'readMembDir',   [ MemberController::class, 'readMembDir' ]);
+        Route::match($httpMethods, 'readMembDir',        [ MemberController::class, 'readMembDir' ]);
 
-        Route::match($httpMethods, 'readJournalRange',    [ JournalController::class, 'readJournalRange' ]);
-        Route::match($httpMethods, 'searchJournalRange',  [ JournalController::class, 'searchJournalRange' ]);
+        Route::match($httpMethods, 'readJournalRange',   [ JournalController::class, 'readJournalRange' ]);
+        Route::match($httpMethods, 'searchJournalRange', [ JournalController::class, 'searchJournalRange' ]);
     });
 });
 
