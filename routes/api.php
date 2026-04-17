@@ -22,6 +22,8 @@ Route::prefix('v1')->group(function() {
     Route::match($httpMethods, 'login',      [ IaoLoginController::class, 'login']);
     Route::match($httpMethods, 'setLogin',   [ IaoLoginController::class, 'setLogin']);
 
+    //readMembDir is used on Find A Dentist so it can't require login
+    Route::match($httpMethods, 'readMembDir',        [ MemberController::class, 'readMembDir' ]);
     Route::match($httpMethods, 'findADentist',  [ MemberController::class, 'findADentist' ]);
 
     Route::match($httpMethods, 'readCurrIJO',   [ JournalController::class, 'readCurrIJO' ]);
@@ -39,8 +41,6 @@ Route::prefix('v1')->group(function() {
 
         Route::match($httpMethods, 'readCEHist',         [ ContinuingEdController::class, 'readCEHist' ]);
         Route::match($httpMethods, 'submitCE',           [ ContinuingEdController::class, 'submitCE' ]);
-
-        Route::match($httpMethods, 'readMembDir',        [ MemberController::class, 'readMembDir' ]);
 
         Route::match($httpMethods, 'readJournalRange',   [ JournalController::class, 'readJournalRange' ]);
         Route::match($httpMethods, 'searchJournalRange', [ JournalController::class, 'searchJournalRange' ]);
