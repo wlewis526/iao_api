@@ -17,6 +17,7 @@ class JournalController extends Controller
 
         $query = WpJournal::where('status_type', WpJournal::STATUS_ACTIVE)
             ->orderBy('journal_year', 'desc')
+            ->orderByRaw('IF(journal_quarter = 1, 5, journal_quarter) DESC')
             ->orderBy('journal_month', 'desc')
             ->orderBy('id', 'desc')
             ->limit($limit)
@@ -51,7 +52,7 @@ class JournalController extends Controller
         $journal = WpJournal::where('publisher', 'like', 'IJO')
             ->where('status_type', WpJournal::STATUS_ACTIVE)
             ->orderBy('journal_year', 'desc')
-            ->orderBy('journal_quarter', 'desc')
+            ->orderByRaw('IF(journal_quarter = 1, 5, journal_quarter) DESC')
             ->orderBy('updated_at', 'desc')
             ->first();
         if ($journal == null) {
