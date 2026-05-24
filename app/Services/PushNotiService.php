@@ -103,19 +103,20 @@ class PushNotiService
                 Log::warning("PushNotiService: InvalidMessage exception at index {$i}");
                 Log::info($ex->getMessage());
                 Log::info(json_encode($recipients));
-                Log::info($ex->getTraceAsString());
+                //Log::info($ex->getTraceAsString());
                 $counts->exception++;
             } catch (FirebaseException $ex) {
                 Log::warning("PushNotiService: FirebaseException at index {$i}");
                 Log::info($ex->getMessage());
                 Log::info(json_encode($recipients));
-                Log::info($ex->getTraceAsString());
+                //commented out because these are getting spammy. FirebaseExceptions are apparently pretty common.
+                //Log::info($ex->getTraceAsString());
                 $counts->exception++;
             }catch (\Exception $ex) {
                 Log::warning("PushNotiService: General exception at index {$i}");
                 Log::info($ex->getMessage());
                 Log::info(json_encode($recipients));
-                Log::info($ex->getTraceAsString());
+                //Log::info($ex->getTraceAsString());
                 $counts->exception++;
             }
         }
