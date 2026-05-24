@@ -204,24 +204,33 @@ class ChatController extends Controller
     {
         $chat = $request->getOwnedChatOrFail();
         $chatter_id = $request->input('userId');
+
+        //check if chatter is already a participant so we can decide whether to notify them.
+        // Note that this has different conditions than the check in assignIfNotPresent()
+        $needsNoti = !(
+            ChatParticipant::where('chatter_id', $chatter_id)->where('chat_id', $chat->id)->exists()
+        );
+
         try {
             ChatParticipant::assignIfNotPresent(chat_id: $chat->id, chatter_id: $chatter_id, intentional: true);
         } catch (\Exception $ex) {
             throw new ChatException("Failed to add member to chat. | " . $ex->getMessage(), 500, $ex);
         }
 
-        //yes we do want 1 result wrapped in a collection here
-        $recipients = Chatter::where('id', $chatter_id)->get();
+        if ($needsNoti) {
+            //yes we do want 1 result wrapped in a collection here
+            $recipients = Chatter::where('id', $chatter_id)->get();
 
-        //Old server didn't send notifications for this. Probably an oversight, because it did for bulk adds.
-        $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
-        $pushNoti->send(
-            recipients: $recipients,
-            title: "IAO - New " . ucfirst($chatOrCase),
-            body: $chat->title,
-            notiType: "new_{$chatOrCase}",
-            args: $pushNoti->chatArgs($chat),
-        );
+            //Old server didn't send notifications for this. Probably an oversight, because it did for bulk adds.
+            $chatOrCase = $chat->chat_type == "case" ? "case" : "chat";
+            $pushNoti->send(
+                recipients: $recipients,
+                title: "IAO - New " . ucfirst($chatOrCase),
+                body: $chat->title,
+                notiType: "new_{$chatOrCase}",
+                args: $pushNoti->chatArgs($chat),
+            );
+        }
 
         return response()->json(['message' => 'User added to chat.']);
     }
