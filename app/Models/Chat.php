@@ -45,6 +45,30 @@ class Chat extends Model
             ->orderByRaw('chat_messages.created_at ASC, chat_messages.id ASC');
     }
 
+    public function notificationBodyOnAdd() : string
+    {
+        $showOwnerName = $this->owner != null && !$this->is_anonymous;
+        return match($this->chat_type) {
+            'private' => 'New private chat from ' . ($showOwnerName ? $this->owner->name : "an anonymous user"),
+            'referral' => 'A patient has been referred to you: ' . $this->title,
+            'case' => 'You have been added to case ' . $this->title,
+            'group' => 'You have been added to group ' . $this->title,
+            default => "You have been added to " . $this->title,
+        };
+    }
+
+    public function notificationBodyOnRemove() : string
+    {
+        $showOwnerName = $this->owner != null && !$this->is_anonymous;
+        return match($this->chat_type) {
+            'private' => 'Private chat with ' . ($showOwnerName ? $this->owner->name : "an anonymous user") . " has ended",
+            'referral' => 'Referral canceled: ' . $this->title,
+            'case' => 'You have been removed from case ' . $this->title,
+            'group' => 'You have been removed from group ' . $this->title,
+            default => "You have been removed from " . $this->title,
+        };
+    }
+
 
     /*
     public function getLastMessage()

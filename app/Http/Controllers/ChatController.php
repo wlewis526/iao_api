@@ -345,7 +345,7 @@ class ChatController extends Controller
         $pushNoti->send(
             recipients: $chattersAdded,
             title: "IAO - New " . ucfirst($chatOrCase),
-            body: "You have been added to " . $chat->title,
+            body: $chat->notificationBodyOnAdd(),
             notiType: "new_{$chatOrCase}",
             args: $pushNoti->chatArgs($chat),
         );
@@ -354,7 +354,7 @@ class ChatController extends Controller
         $pushNoti->send(
             recipients: $recipientsRemoved,
             title: "IAO - Removed from " . ucfirst($chatOrCase),
-            body: "You have been removed from " . $chat->title,
+            body: $chat->notificationBodyOnRemove(),
             notiType: "delete_{$chatOrCase}",
             args: $pushNoti->chatArgs($chat),
         );

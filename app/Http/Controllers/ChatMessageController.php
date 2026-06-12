@@ -122,7 +122,7 @@ class ChatMessageController extends Controller
         if (!$attachment->save()) {
             throw new ChatException("Failed to add attachment to the message.", 500);
         }
-        $pushNoti->notifyUpdateMessage($chat, $message);
+        $pushNoti->notifyAttachment($chat, $message, $attachment);
 
         return response()->json([ 'url' => $url ]);
     }

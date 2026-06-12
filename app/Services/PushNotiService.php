@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
 
+use App\Models\Attachment;
 use App\Models\Chat;
 use App\Models\ChatMessage;
 use App\Models\Chatter;
@@ -124,7 +125,7 @@ class PushNotiService
         return $counts;
     }
 
-    public function notifyNewMessage(Chat $chat, ChatMessage $message)
+    public function notifyNewMessage(Chat $chat, ChatMessage $message, string|null $messageText = null) : void
     {
         $user_chatter_id = Auth::user()?->chatter?->id ?? 0;
         $recipients = $chat->chatters()->where('chatters.id', '<>', $user_chatter_id)->get();
@@ -141,7 +142,7 @@ class PushNotiService
             $this->send(
                 recipients: $recipients,
                 title: $notiTitle,
-                body: $message->message,
+                body: $messageText ?? $message->message,
                 notiType: "new_case_message",
                 args: $this->chatArgs($chat),
             );
@@ -149,15 +150,24 @@ class PushNotiService
             $this->send(
                 recipients: $recipients,
                 title: $notiTitle,
-                body: $message->message,
+                body: $messageText ?? $message->message,
                 notiType: $chat->chat_type == "public" ? "new_public_message" : "new_chat_message",
                 args: $this->chatArgs($chat),
             );
         }
     }
 
-    public function notifyUpdateMessage(Chat $chat, ChatMessage $message)
+    public function notifyUpdateMessage(Chat $chat, ChatMessage $message) : void
     {
         $this->notifyNewMessage($chat, $message);
+    }
+
+    public function notifyAttachment(Chat $chat, ChatMessage $message, Attachment $attachment) : void
+    {
+        $chatter = $message->chatter;
+        $showChatterName = $chatter != null && !$chat->is_anonymous;
+        $messageText = ($showChatterName ? ($chatter->name . " added an attachment") : "New attachment")
+            . " in " . $chat->title;
+        $this->notifyNewMessage($chat, $message, $messageText);
     }
 }
