@@ -106,7 +106,7 @@ class ChatMessageController extends Controller
     }
 
     public function uploadAttachment(
-        AttachmentCreateRequest $request, AttachmentService $attachmentSvc, $message_id
+        AttachmentCreateRequest $request, AttachmentService $attachmentSvc, PushNotiService $pushNoti, $message_id
     ) {
         $message = $request->getOwnedMessageOrFail($message_id);
             //not used, just checking that user is still in the chat
@@ -122,6 +122,7 @@ class ChatMessageController extends Controller
         if (!$attachment->save()) {
             throw new ChatException("Failed to add attachment to the message.", 500);
         }
+        $pushNoti->notifyUpdateMessage($chat, $message);
 
         return response()->json([ 'url' => $url ]);
     }
@@ -159,8 +160,9 @@ class ChatMessageController extends Controller
         return new ChatMessageResource($message);
     }
 
-    public function updateSpecialFirstMessage(CaseUpdateFirstMessageRequest $request, $chat_id)
-    {
+    public function updateSpecialFirstMessage(
+        CaseUpdateFirstMessageRequest $request, PushNotiService $pushNoti, $chat_id
+    ) {
         $chat = $request->getOwnedChatOrFail($chat_id);
         if (!$chat->hasSpecialFirstMessage()) {
             throw new ChatException("This feature is only available for Case and Referral chats.", 409);
@@ -189,6 +191,7 @@ class ChatMessageController extends Controller
             DB::rollBack();
             throw new ChatException("Failed to update first message.", 500, $ex);
         }
+        $pushNoti->notifyUpdateMessage($chat, $message);
 
         return response()->json([ 'success'=>true ]);
     }

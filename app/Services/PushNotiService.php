@@ -156,4 +156,8 @@ class PushNotiService
         }
     }
 
+    public function notifyUpdateMessage(Chat $chat, ChatMessage $message)
+    {
+        $this->notifyNewMessage($chat, $message);
+    }
 }
