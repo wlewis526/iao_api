@@ -17,7 +17,7 @@ class ChatMessageWithAttachmentsCreateRequest extends ChatRequest
             'files' => 'required|array',
             'files.*' => [
                 'required',
-                FileRules::types(['jpg', 'jpeg', 'png', 'gif', 'webp'])->max("100mb"),
+                FileRules::types(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'])->max("100mb"),
             ],
         ];
     }
