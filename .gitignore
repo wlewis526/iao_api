@@ -21,3 +21,5 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+ortho-mobile-firebase-adminsdk.json
+_old.ortho-mobile-firebase-adminsdk.json
