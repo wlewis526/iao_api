@@ -10,6 +10,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\UploadController;
 use App\Http\Middleware\LoggedInMiddleware;
 use Illuminate\Support\Facades\Route;
 
@@ -100,6 +101,10 @@ Route::prefix('chatsrv')->group(function() {
 
             Route::put('{chat_id}/first-message', [ChatMessageController::class, 'updateSpecialFirstMessage']);
         });
+
+        Route::get('upload/{id}', [UploadController::class, 'show']);
+        Route::post('upload', [UploadController::class, 'create']);
+        Route::put('upload/{id}/chunk', [UploadController::class, 'uploadChunk']);
     });
 
 });
