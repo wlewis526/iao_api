@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Auth;
 
 class ChatRequest extends FormRequest
 {
+    const ATTACHMENT_TYPES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'pdf'];
+    const ATTACHMENT_MAX_SIZE_STRING = '100mb';
+
     public function authorize(): bool
     {
         return $this->getChatter() != null;

@@ -23,7 +23,7 @@ class AttachmentCreateRequest extends ChatRequest
             //'file' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:4096',
             'file' => [
                 'required',
-                FileRules::types(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'])->max("100mb"),
+                FileRules::types(self::ATTACHMENT_TYPES)->max(self::ATTACHMENT_MAX_SIZE_STRING),
             ],
         ];
     }
