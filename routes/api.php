@@ -102,9 +102,10 @@ Route::prefix('chatsrv')->group(function() {
             Route::put('{chat_id}/first-message', [ChatMessageController::class, 'updateSpecialFirstMessage']);
         });
 
-        Route::get('upload/{id}', [UploadController::class, 'show']);
-        Route::post('upload', [UploadController::class, 'create']);
-        Route::put('upload/{id}/chunk', [UploadController::class, 'uploadChunk']);
+        //Resumable Uploads are currently not used and disabled
+        //Route::get('upload/{id}', [UploadController::class, 'show']);
+        //Route::post('upload', [UploadController::class, 'create']);
+        //Route::put('upload/{id}/chunk', [UploadController::class, 'uploadChunk']);
     });
 
 });
